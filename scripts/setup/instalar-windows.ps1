@@ -1,4 +1,4 @@
-# INSTALAÇÃO DA NORTH NO WINDOWS (rodar uma vez, na pasta do projeto, no PowerShell):
+﻿# INSTALAÇÃO DA NORTH NO WINDOWS (rodar uma vez, na pasta do projeto, no PowerShell):
 #   powershell -ExecutionPolicy Bypass -File scripts\setup\instalar-windows.ps1
 # Pré-requisitos: Git for Windows e Docker Desktop instalados e abertos.
 $ErrorActionPreference = "Stop"

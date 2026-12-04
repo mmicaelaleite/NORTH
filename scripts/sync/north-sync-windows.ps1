@@ -1,4 +1,4 @@
-# Vigia de sincronização da North no Windows: chamado pelo Agendador de Tarefas a cada minuto.
+﻿# Vigia de sincronização da North no Windows: chamado pelo Agendador de Tarefas a cada minuto.
 # Usa o Git Bash para rodar o mesmo vigia do Mac (scripts/sync/north-sync.sh).
 $ErrorActionPreference = "SilentlyContinue"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
