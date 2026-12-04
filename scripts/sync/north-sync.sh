@@ -37,7 +37,8 @@ if [ "$base" = "$local_sha" ]; then
   fi
   if git merge -q --ff-only origin/main >> "$root/logs/north-sync.log" 2>&1; then
     north_log "sync: baixado $(git rev-parse --short HEAD)"
-    north_docker_update
+    # o gancho post-merge já atualiza o Docker; só chama aqui se os ganchos não estiverem ativos
+    [ "$(git config core.hooksPath)" = ".githooks" ] || north_docker_update
   else
     north_log "sync: FALHOU ao baixar (veja acima); nada foi alterado"
   fi

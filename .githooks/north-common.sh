@@ -29,6 +29,7 @@ north_has_docker() {
 north_has_origin() { git remote get-url origin >/dev/null 2>&1; }
 
 # Reconstrói e sobe a North no Docker com o código atual (em segundo plano, com log).
+# Uma reconstrução por vez: se outra for pedida no meio, ela roda de novo ao terminar.
 north_docker_update() {
   root=$(north_root)
   if ! north_has_docker; then
@@ -39,10 +40,33 @@ north_docker_update() {
     north_log "docker: falta o arquivo .env nesta máquina; rode o script de instalação"
     return 0
   fi
-  north_log "docker: atualizando para $(git rev-parse --short HEAD)"
-  ( cd "$root" && docker compose up -d --build --remove-orphans >> "$root/logs/north-docker.log" 2>&1 \
-      && north_log "docker: atualizado para $(git rev-parse --short HEAD)" \
-      || north_log "docker: FALHOU ao atualizar (veja logs/north-docker.log)" ) &
+  mkdir -p "$root/logs"
+  lock="$root/logs/.docker.lock"
+  pending="$root/logs/.docker.pending"
+  if ! mkdir "$lock" 2>/dev/null; then
+    if [ -n "$(find "$lock" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then
+      rmdir "$lock" 2>/dev/null; mkdir "$lock" 2>/dev/null || { : > "$pending"; return 0; }
+    else
+      : > "$pending"
+      north_log "docker: já há uma atualização em andamento; esta versão entra logo depois"
+      return 0
+    fi
+  fi
+  (
+    cd "$root" || exit 0
+    while :; do
+      rm -f "$pending"
+      sha=$(git rev-parse --short HEAD)
+      north_log "docker: atualizando para $sha"
+      if docker compose up -d --build --remove-orphans >> "$root/logs/north-docker.log" 2>&1; then
+        north_log "docker: atualizado para $sha"
+      else
+        north_log "docker: FALHOU ao atualizar para $sha (veja logs/north-docker.log)"
+      fi
+      [ -f "$pending" ] || break
+    done
+    rmdir "$lock" 2>/dev/null
+  ) &
 }
 
 # Envia o branch main para o GitHub (sem pedir senha no terminal).
