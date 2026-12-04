@@ -1,0 +1,51 @@
+.env
+.env.*
+!.env.example
+!.env.fallback.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+*.local
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# North — dados locais (nunca versionar; ver DEC-008)
+data/pdfs/
+data/origem/
+data/storage/
+*.zip
+*.parquet
+backups/
+# Fora do git até decisão do humano (DEC-010; GIT-LANCAMENTO.md, "Antes", item 3):
+# marketing/ (~670 MB de imagens/HTML/PDF) e PDFs soltos na raiz (o texto do W3 está em docs/hermes-banco/fontes/).
+marketing/
+/*.pdf
+__pycache__/
+*.pyc

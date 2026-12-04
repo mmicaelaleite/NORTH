@@ -1,0 +1,15 @@
+# Windows e Mac usam o mesmo repositório: todo texto fica com fim de linha LF.
+# Sem isso, scripts e arquivos usados dentro dos containers quebram no Mac ou no Linux.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.dump binary

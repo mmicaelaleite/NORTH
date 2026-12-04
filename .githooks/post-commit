@@ -1,0 +1,7 @@
+#!/bin/sh
+# Depois de cada commit: envia para o GitHub e atualiza o Docker desta máquina.
+. "$(git rev-parse --show-toplevel)/.githooks/north-common.sh"
+north_can_act || exit 0
+north_push
+north_docker_update
+exit 0

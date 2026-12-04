@@ -1,0 +1,160 @@
+NORTH
+# Capacidades atuais, banco de dados e evolução do gerenciamento
+Relatório técnico-funcional baseado no README atualizado, na estrutura de banco documentada e nas decisões arquiteturais discutidas.
+Data de referência: 17 de novembro de 2026
+# 1. Objetivo e critério de leitura
+Este relatório explica o que a North foi concebida para ser, o que o README descreve como implementado, o que a estrutura atual do banco permite e quais capacidades ainda dependem de configuração, correção ou desenvolvimento. A intenção é separar capacidade prevista de capacidade efetivamente disponível, evitando apresentar propostas futuras como funcionalidades prontas.
+Fontes consideradas: README_North_Atualizado.md (14/11/2026); descrição das tabelas north_messages e north_memories e suas migrations; contexto de execução e configuração relatado durante os testes; documento de arquitetura de memória evolutiva  “Identificador individual por mensagem”. O banco remoto não foi inspecionado diretamente nesta análise. Portanto, afirmações sobre o esquema referem-se ao código/migrations conhecidos, não a uma auditoria ao vivo do projeto Supabase.
+# 2. O que o usuário queria que a North fosse
+O README define a North como uma companhia de conversa por voz e texto que ajuda a transformar confusão em clareza. Ela escuta, organiza pensamentos e ajuda a pessoa a encontrar o próprio próximo passo. Seu princípio central é: “Entender antes de orientar.”
+Uma presença conversacional, não apenas uma caixa de perguntas e respostas.
+Uma experiência que escuta antes de aconselhar e reflete emoções sem presumir o que a pessoa sente.
+Uma assistente que organiza pensamentos, identifica contexto e ajuda a pessoa a encontrar seus próximos passos.
+Uma personalidade consistente, independentemente do provedor de IA utilizado.
+Continuidade: lembrar conversas e informações relevantes para não obrigar o usuário a recomeçar do zero.
+Interação por texto e voz, mantendo cuidado, limites e encaminhamento para ajuda humana em situações de risco.
+O README também estabelece limites: a North não é um serviço de saúde, não deve fazer diagnósticos e não substitui profissionais. Em situações de crise, deve incentivar ajuda humana e recursos apropriados.
+# 3. O que existe hoje na aplicação
+## 3.1 Aplicação e experiência
+| Área | Capacidade documentada | Estado / observação |
+| Aplicação | TanStack Start v1, React 19, TypeScript e Vite 8. | Estrutura de aplicação descrita no README. |
+| Interface | Interface original da North preservada; Tailwind CSS v4. | A camada visual não é o foco desta evolução. |
+| Chat de texto | Endpoint POST /api/chat recebe mensagens e retorna resposta. | Implementado conforme README. |
+| Personalidade | Prompt central em north-persona.server.ts compartilhado entre provedores. | Evita personalidades diferentes entre Lovable e Claude. |
+| Voz ao vivo | WebRTC + WebSocket relay + gateway Lovable. | Existe integração, mas sem fallback próprio de áudio. |
+
+## 3.2 Inteligência de texto e gerenciamento de provedores
+A evolução descrita no README substituiu a chamada direta à Lovable por um orquestrador central, generateWithAI(), em src/lib/ai/ai-orchestrator.ts. Os provedores ficam isolados em adaptadores e um mecanismo de fallback decide quando tentar o provedor secundário.
+| Componente | Função |
+| AI Orchestrator | Ponto único de entrada para geração de texto. |
+| Lovable provider | Provedor primário de texto, quando configurado. |
+| Claude provider | Provedor secundário via Anthropic Messages API. |
+| Fallback Engine | Tenta o provedor alternativo quando ocorre uma falha elegível. |
+| Fallback Rules | Define quais erros autorizam a troca. |
+| Circuit breaker | Interrompe temporariamente tentativas contra um provedor com falhas repetidas. |
+| Timeout / cancelamento / SSE | Controla tempo de resposta, interrupção e leitura do fluxo. |
+
+O fallback documentado cobre chat de texto e extração de memórias. Ele não cobre a voz ao vivo. O circuit breaker descrito no README guarda estado na memória do processo Node.js: reinicia junto com o servidor e não é compartilhado entre instâncias.
+## 3.3 Estado efetivo da configuração relatada nos testes
+| Item | Situação relatada | Efeito prático |
+| Claude / Anthropic | Conexão testada com sucesso. | Claude consegue responder pelo fluxo de texto. |
+| Lovable | LOVABLE_API_KEY ausente/vazia no ambiente testado. | Lovable não está disponível como primário; fallback pode direcionar para Claude. |
+| Supabase URL e chave pública | Variáveis presentes no ambiente. | Permitem configurar a integração cliente, conforme sessão e políticas. |
+| SUPABASE_SERVICE_ROLE_KEY | Em branco no ambiente relatado. | O backend descrito no README não consegue usar adminClient para persistência gerenciada por ele. |
+| Voz ao vivo | README aponta dependência do gateway Lovable. | A conexão de Claude no chat não significa voz funcionando via Claude. |
+
+Importante: o chat responder com Claude comprova a conectividade do provedor de texto, mas não comprova que as mensagens e memórias estão sendo persistidas no Supabase. O próprio README informa que, sem SUPABASE_SERVICE_ROLE_KEY no backend, o chat ainda pode responder, mas a persistência gerenciada pelo backend não estará disponível.
+# 4. O banco de dados atual: o que ele guarda e permite
+A estrutura conhecida possui duas tabelas centrais. Elas formam uma memória persistente simples, organizada por usuário, mas ainda não constituem uma memória evolutiva, semântica ou organizada por múltiplas conversas.
+| Tabela | Dados / estrutura conhecida | O que permite |
+| north_messages | id UUID; user_id; role (user/north); content; created_at; índice por user_id e created_at; RLS por usuário. | Representar mensagens do usuário e respostas da North, com autor, conteúdo e data; consultar histórico associado ao usuário. |
+| north_memories | id UUID; user_id; kind (objetivo, desafio, decisao, conquista, contexto); summary; created_at; updated_at; unicidade por user_id/kind/summary; trigger de updated_at; RLS. | Guardar lembranças resumidas por categoria, impedir duplicatas exatamente iguais dentro da mesma categoria/usuário e recuperar memórias atualizadas. |
+
+## 4.1 Capacidades reais da estrutura
+Registrar mensagens com identificador individual, usuário, papel e data/hora.
+Distinguir mensagens enviadas pelo usuário das respostas da North.
+Manter lembranças resumidas em cinco categorias: objetivo, desafio, decisão, conquista e contexto.
+Associar mensagens e memórias ao usuário.
+Aplicar políticas de Row Level Security (RLS) descritas nas migrations para restringir acesso por usuário.
+Impedir duplicações textualmente idênticas de memória dentro da mesma combinação de usuário, categoria e resumo.
+Atualizar automaticamente updated_at quando uma memória é modificada.
+Dar a Lovable e Claude acesso ao mesmo histórico e às mesmas memórias, quando o backend consegue carregá-los.
+## 4.2 O que o banco atual não representa
+Não existe conversation_id na estrutura conhecida; todas as mensagens de um usuário ficam no mesmo histórico.
+Não há sessões/dias/assuntos formalmente separados no banco.
+Não há versionamento temporal dos fatos ou histórico de como uma memória mudou.
+Não há campos próprios para origem, nível de confiança, confirmação, importância, validade ou revisão.
+Não há embeddings, busca vetorial, busca híbrida ou Knowledge Graph implementados na estrutura conhecida.
+Não há entidades próprias para objetivos, marcos, eventos condicionais, documentos indexados ou tarefas de processamento.
+Não há política implementada de retenção, arquivamento frio, exclusão coordenada de derivados ou auditoria ponta a ponta.
+O comando de limpar a conversa na interface não equivale, por si só, a apagar os registros persistidos no banco.
+# 5. Como o gerenciamento funciona hoje
+## 5.1 Fluxo do chat de texto descrito no README
+O usuário envia uma mensagem pela interface.
+O backend tenta recuperar histórico e memórias do Supabase, quando existe sessão autenticada e as credenciais de servidor estão configuradas.
+O orquestrador tenta o provedor primário de IA.
+Se ocorrer um erro elegível, o mecanismo de fallback tenta o provedor secundário com o mesmo prompt, histórico e mensagem.
+O backend acumula a resposta completa para evitar duplicar conteúdo quando há troca de provedor durante uma falha.
+A resposta final é persistida uma única vez e a extração de memórias é executada, conforme o fluxo descrito no README.
+A interface recebe a resposta no formato esperado.
+A persistência é posterior à conclusão da resposta. Isso evita gravar respostas parciais de um provedor que falhou, mas também significa que uma interrupção antes da etapa de gravação pode deixar a interação sem persistência.
+## 5.2 Limitações de gerenciamento identificadas
+| Ponto | Limitação / consequência |
+| Credencial de servidor | O fluxo backend documentado depende de SUPABASE_SERVICE_ROLE_KEY. No ambiente relatado, ela está vazia. |
+| Sessão/autenticação | O README condiciona a associação correta das mensagens à conta a uma sessão autenticada. |
+| Consulta do histórico | O frontend conhecido usa order crescente com limit(200), podendo trazer as 200 mensagens mais antigas, não as 200 mais recentes. |
+| Separação | Sem conversation_id, diferentes assuntos e sessões se misturam no mesmo histórico. |
+| Limpeza | Limpar a interface não garante exclusão persistente no banco. |
+| Circuit breaker | Estado volátil por processo; reiniciar o servidor zera o estado. |
+| Voz | O gateway de voz continua dependente da Lovable, sem fallback de áudio. |
+
+# 6. Linha temporal: antes, evolução e estado atual
+A linha temporal abaixo reconstrói a evolução funcional e arquitetural com base no README, nas migrations conhecidas e nos testes relatados. Ela não afirma que todas as decisões posteriores já foram implementadas.
+| Período / fase | O que existia ou foi definido | O que mudou para o usuário |
+| Fase inicial — North original | Experiência conversacional, interface e personalidade originais; integração de IA centrada na Lovable. | North já podia conversar, mas dependia de um único caminho de IA para texto. |
+| Banco inicial | Supabase com north_messages e north_memories; mensagens por usuário e memórias resumidas por categoria. | Havia uma base de histórico e lembranças, mas sem separar conversas ou acompanhar evolução de fatos. |
+| 14/11/2026 — README atualizado | Orquestrador multi-provedor, adaptadores Lovable/Claude, fallback, regras de erro, timeout, SSE e circuit breaker. | A North passou a ter arquitetura de contingência para texto e uma personalidade compartilhada entre provedores. |
+| Testes posteriores — ambiente local | Claude conectado com sucesso; Lovable sem chave no ambiente; service role em branco. | Chat de texto pode responder por Claude, mas a persistência backend descrita no README fica indisponível sem a chave de servidor. |
+| 17/11/2026 — decisões de arquitetura | Supabase/PostgreSQL definido como armazenamento oficial na nuvem; computador não deve ser necessário para manter dados ou processamentos. | A direção futura é acessar os mesmos dados em diferentes dispositivos e executar tarefas independentemente do PC, mas isso ainda exige implementação. |
+| Documento de memória evolutiva | Propostas: RAPTOR, MemGPT, embeddings, busca híbrida, ranking, NLI, temporalidade, gatilhos, Knowledge Graph, auditoria e arquivamento. | O projeto ganhou um desenho conceitual para memória avançada; essas capacidades não estão implementadas apenas por estarem documentadas. |
+
+# 7. O que a North consegue fazer hoje — avaliação funcional
+| Capacidade | Classificação | Explicação objetiva |
+| Conversar por texto | Disponível / testado | Claude foi conectado com sucesso; o README documenta o fluxo Lovable + fallback Claude. |
+| Manter personalidade consistente entre IAs | Implementado no código descrito | O mesmo prompt central é enviado aos provedores de texto. |
+| Trocar de provedor em falhas elegíveis | Implementado no código descrito | Fallback trata timeout, rede, 402, 408, 425, 429, 5xx, 529, stream interrompido e resposta vazia. |
+| Usar histórico e memórias compartilhados entre IAs | Previsto no fluxo; condicionado | O backend recupera as mesmas tabelas antes da chamada, mas precisa de sessão e credenciais adequadas. |
+| Salvar mensagens e memórias persistentemente | Não disponível no ambiente relatado | A service role está vazia; o README declara que a persistência gerenciada pelo backend não funciona sem ela. |
+| Separar conversas por assunto/sessão | Não implementado | Falta conversation_id e estrutura de sessões. |
+| Memória evolutiva e semântica | Planejada | Há técnicas especificadas no Word, mas não fazem parte das duas tabelas atuais. |
+| Acompanhar objetivos e marcos automaticamente | Planejado | Exige entidades, estados, eventos e processamento próprios. |
+| Lembrar condições futuras e disparar ações | Planejado | Gatilhos condicionais foram descritos, mas ainda não implementados. |
+| Recuperar memórias por significado | Não implementado | Não há embeddings/pgvector e busca híbrida no esquema conhecido. |
+| Voz ao vivo | Integração documentada, dependente da Lovable | Não possui fallback independente para áudio. |
+| Continuar processamento com PC desligado | Objetivo arquitetural, não comprovado | Armazenamento cloud foi decidido; worker persistente e retomada ainda precisam ser construídos. |
+
+# 8. O que o projeto quer alcançar com a memória evolutiva
+O documento de arquitetura propõe ampliar a memória simples atual para uma estrutura capaz de preservar detalhes e, ao mesmo tempo, construir uma visão consolidada da trajetória do usuário.
+| Mecanismo proposto | Capacidade futura pretendida |
+| RAPTOR / árvore de memória | Resumir mensagens em níveis de turno, sessão/dia, semana/mês e Core Memory. |
+| MemGPT Memory Manager | Gerenciar memória ativa, longo prazo e recuperação sob demanda. |
+| Embeddings + busca lexical + RRF | Encontrar informações por significado e por termos exatos, combinando resultados. |
+| Chunking inteligente | Dividir conteúdo em blocos contextuais sem perder referências às mensagens originais. |
+| Ranking dinâmico | Priorizar informação por recência, importância, relevância e confiança. |
+| Fact Extraction + Source Authority | Extrair fatos atômicos e registrar se vieram de declaração direta, documento, inferência ou hipótese. |
+| NLI + lifecycle | Distinguir complemento, contradição, atualização e informação que precisa de revisão. |
+| Bi-temporalidade | Separar quando um fato era válido de quando a North tomou conhecimento dele. |
+| Knowledge Graph | Relacionar pessoas, projetos, documentos, conceitos e acontecimentos. |
+| Máquinas de estado | Acompanhar evolução de projetos, metas, rotinas e marcos. |
+| Deltas Narrativos | Mostrar mudanças relevantes na trajetória ao longo do tempo. |
+| Gatilhos condicionais | Executar ou lembrar ações quando uma etapa/evento for concluído, não apenas em uma data fixa. |
+| Query Guardrails | Controlar validade, origem, estado e contexto antes de inserir uma memória na resposta. |
+
+Esses mecanismos são uma especificação/proposta. A presença deles no documento não significa que a North atual já execute essas operações.
+# 9. Linha do tempo funcional desejada
+A evolução pretendida pode ser entendida como quatro gerações:
+| Geração | Foco | Resultado esperado |
+| 1 — Conversa | Ouvir, responder, preservar personalidade e oferecer texto/voz. | Uma companhia conversacional coerente. |
+| 2 — Continuidade básica | Guardar mensagens e resumos por categoria no Supabase. | A North consegue recuperar parte do contexto anterior. |
+| 3 — Memória organizada | Separar conversas, resumir hierarquicamente, buscar por significado e acompanhar fatos/objetivos. | A North entende melhor o histórico e a evolução dos assuntos. |
+| 4 — Memória contínua e cloud-first | Processar eventos, revisar fatos, executar gatilhos, manter narrativas e tarefas na nuvem. | A North mantém continuidade mesmo com o computador desligado. |
+
+# 10. Prioridades realistas — sem avançar além do necessário
+Restabelecer e testar a persistência real no Supabase, resolvendo a configuração/estratégia de credenciais do backend.
+Corrigir a recuperação do histórico recente e verificar erros de leitura e gravação.
+Implementar conversation_id e separação de conversas antes de adicionar mecanismos avançados.
+Definir comportamento de limpar, arquivar e excluir conversas também no banco.
+Só então implementar a primeira camada da memória evolutiva, mantendo mensagens originais como fonte de referência.
+Adicionar busca híbrida e ranking depois que a organização básica e a proveniência estiverem corretas.
+Por último, implementar processamento cloud independente e gatilhos automáticos, com retomada segura.
+# 11. Conclusão executiva
+A North já ultrapassou o estágio de um chat ligado a um único provedor: o README descreve uma camada central de orquestração, provedores separados, fallback automático para texto, controle de falhas e uma personalidade compartilhada. Também existe uma base de dados no Supabase desenhada para guardar mensagens e lembranças resumidas por usuário.
+Entretanto, a capacidade atual de memória é básica. O banco conhecido guarda mensagens e resumos categorizados, mas não organiza conversas, não acompanha versões de fatos, não busca semanticamente e não gerencia objetivos ou eventos condicionais. Além disso, no ambiente testado, a chave service role está vazia; portanto, a resposta de Claude não deve ser confundida com persistência confirmada.
+O Word de memória evolutiva fornece soluções conceituais para a maioria dessas limitações. O próximo trabalho não é inventar mais técnicas: é corrigir a persistência, organizar conversas e transformar as propostas existentes em etapas implementáveis. A decisão de usar Supabase/PostgreSQL como armazenamento oficial e tornar o processamento independente do computador define a direção futura, mas ainda não comprova que workers ou processamento contínuo em nuvem estejam ativos.
+Síntese: hoje a North tem uma arquitetura conversacional multi-provedor para texto e uma memória persistente simples prevista no Supabase; o objetivo é evoluir para uma companhia conversacional com memória organizada, contextual, temporal e contínua — sem apresentar essa visão futura como capacidade já entregue.
+# 12. Referências internas utilizadas
+README_North_Atualizado.md — visão do produto, funcionalidades, arquitetura, fluxo de fallback, memória, limitações e testes.
+Migrations/estrutura conhecida — tabelas north_messages e north_memories, políticas RLS, índices e trigger de updated_at.
+Documento “Alamos. Identificador individual por mensagem (AutoRecovered).docx” — proposta de memória evolutiva e técnicas de recuperação.
+Contexto dos testes relatados em novembro de 2026 — Claude conectado, Lovable sem chave no ambiente e SUPABASE_SERVICE_ROLE_KEY vazia.
+Limite metodológico: este relatório não executou testes no banco remoto, não verificou o estado atual do projeto Supabase e não reabriu o repositório completo nesta etapa. Estados de implementação foram classificados a partir do README, migrations e resultados de testes previamente relatados.

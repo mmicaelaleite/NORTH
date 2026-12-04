@@ -1,0 +1,149 @@
+# Infraestrutura LOCAL da North (desenvolvimento) — Postgres puro, sem Supabase.
+# DEC-013: no ambiente local TUDO roda no Docker. Um único comando sobe banco, Mailpit, migrations,
+# worker e app:
+#
+#   docker compose up -d --build    (= npm.cmd run docker:up)
+#   docker compose down             para tudo (os dados continuam no volume north_pgdata)
+#   docker compose down -v          para tudo e APAGA o banco local (recria do zero no próximo up)
+#
+# Ordem de subida: db (healthy) → migrate (aplica db/migrations e sai com código 0) → worker e app.
+#
+# App:     http://localhost:8080   (container north-app; build de produção; variáveis do .env com os
+#          hosts trocados para os nomes de serviço: banco "db", e-mail "mailpit")
+# Banco:   postgresql://localhost:55432/north   (usuário admin "postgres" só para migrations;
+#          o app usa o papel restrito "north_app", sujeito ao RLS)
+# E-mails: http://localhost:8025  (Mailpit: recebe todo e-mail enviado em desenvolvimento)
+# Worker:  north-worker (processos de segundo plano; papel restrito "north_worker", sujeito ao RLS).
+# Logs:    docker logs north-migrate | docker logs -f north-worker | docker logs -f north-app
+#
+# Desenvolvimento com recarga (npm.cmd run dev, fora do Docker): npm.cmd run db:up sobe tudo MENOS o
+# app (a porta 8080 fica livre para o Vite).
+name: north
+
+services:
+  db:
+    build: ./docker/postgres
+    image: north-postgres:17
+    container_name: north-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # apenas desenvolvimento local
+      POSTGRES_DB: north
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_cron
+      - -c
+      - cron.database_name=north
+      - -c
+      - cron.timezone=UTC
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - north_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Pela rede (-h 127.0.0.1), não pelo socket: na 1ª subida o Postgres roda um servidor
+      # temporário de inicialização só no socket; "healthy" tem que significar o servidor definitivo.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d north"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  mail:
+    image: axllent/mailpit:latest
+    container_name: north-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # interface web
+      - "127.0.0.1:1025:1025" # SMTP
+    networks:
+      default:
+        aliases:
+          - mailpit # nome usado pelo app (SMTP_HOST=mailpit)
+
+  # Migrations (DEC-013): one-shot. Espera o banco, aplica o que estiver pendente em db/migrations
+  # (mesmo executor do npm run db:migrate), define as senhas dos papéis north_app/north_worker a partir
+  # do .env e sai. worker e app só sobem depois que ele termina com código 0.
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/migrate/Dockerfile
+    image: north-migrate:dev
+    container_name: north-migrate
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@db:5432/north
+      NORTH_APP_DB_PASSWORD: ${NORTH_APP_DB_PASSWORD}
+      NORTH_WORKER_DB_PASSWORD: ${NORTH_WORKER_DB_PASSWORD}
+
+  # Worker da North (F0.6, DEC-012). Conecta como north_worker; a senha vem do .env
+  # (NORTH_WORKER_DB_PASSWORD, a mesma que o serviço migrate aplica ao papel).
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker/Dockerfile
+    image: north-worker:dev
+    container_name: north-worker
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      WORKER_DATABASE_URL: postgresql://north_worker:${NORTH_WORKER_DB_PASSWORD}@db:5432/north
+      WORKER_POLL_MS: "15000"
+    stop_grace_period: 15s
+
+  # App da North (DEC-013): build de produção (docker/app/Dockerfile) em http://localhost:8080.
+  # Variáveis: todas do .env; as que apontam para localhost são trocadas pelos nomes de serviço.
+  # O app não recebe as credenciais de admin do banco nem a senha do worker.
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    image: north-app:dev
+    container_name: north-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://north_app:${NORTH_APP_DB_PASSWORD}@db:5432/north
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MIGRATION_DATABASE_URL: ""
+      WORKER_DATABASE_URL: ""
+      NORTH_APP_DB_PASSWORD: ""
+      NORTH_WORKER_DB_PASSWORD: ""
+      HOST: 0.0.0.0
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/api/auth-options').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    # SIGTERM: o servidor fecha na hora, mas o processo só termina quando as conexões ociosas do
+    # pool do banco expiram (idleTimeoutMillis 30 s em src/server/db.ts) → exit 0 em ~30 s.
+    # 40 s evita o SIGKILL do Docker (exit 137). Medido no ensaio da DEC-013.
+    stop_grace_period: 40s
+
+volumes:
+  north_pgdata:

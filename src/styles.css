@@ -1,0 +1,417 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * NORTH — identidade solar.
+ * Paleta amarelo limão, quase monocromática, como luz nascendo.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-light: var(--light);
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --radius: 1rem;
+
+  /* Preto uniforme — sem iluminação central */
+  --background: oklch(0 0 0);
+  --foreground: oklch(1 0 0);
+  --surface: oklch(0.08 0 0);
+  --surface-2: oklch(0.10 0 0);
+  --card: oklch(0.08 0 0);
+  --card-foreground: oklch(1 0 0);
+  --popover: oklch(0.07 0 0);
+  --popover-foreground: oklch(1 0 0);
+  --primary: oklch(0.82 0.12 72);
+  --primary-foreground: oklch(0.10 0.02 52);
+  --secondary: oklch(0.12 0.015 55);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.10 0.015 55);
+  --muted-foreground: oklch(0.62 0.02 80);
+  --accent: oklch(0.14 0.025 60);
+  --accent-foreground: oklch(1 0 0);
+  --destructive: oklch(0.58 0.19 25);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.84 0.08 72 / 8%);
+  --input: oklch(0.84 0.08 72 / 10%);
+  --ring: oklch(0.84 0.125 72 / 25%);
+
+  --light: oklch(0.98 0.03 88);
+  --light-dim: oklch(0.68 0.08 68);
+
+  --gradient-void: oklch(0 0 0);
+  --gradient-dawn: oklch(0 0 0);
+  --gradient-ring: radial-gradient(
+    circle at center,
+    oklch(0.98 0.05 86 / 0.14) 0%,
+    oklch(0.87 0.12 76 / 0.06) 24%,
+    oklch(0.74 0.10 62 / 0.02) 50%,
+    transparent 72%
+  );
+  --grid-line: oklch(0.84 0.08 72 / 0.01);
+
+  --shadow-panel: 0 1px 0 oklch(1 0 0 / 0.02) inset,
+    0 12px 32px -24px oklch(0 0 0 / 0.6);
+  --shadow-glow: 0 0 0 1px oklch(0.86 0.12 74 / 0.10), 0 0 18px oklch(0.86 0.12 74 / 0.06);
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--background);
+    background-image: var(--gradient-void);
+    background-attachment: fixed;
+    color: var(--foreground);
+  }
+
+  ::selection {
+    background: oklch(0.86 0.16 78 / 0.3);
+  }
+}
+
+@utility font-tech {
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-weight: 400;
+}
+
+@utility font-title {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+@utility grid-field {
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@utility panel {
+  background: oklch(1 0 0 / 0.02);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-panel);
+}
+
+
+@keyframes ring-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes light-rise {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+    filter: blur(30px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.06);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+@keyframes veil-out {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes scan {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(900%);
+  }
+}
+
+/* Siri-like living corona: asymmetric, always-moving light */
+@keyframes siri-a {
+  0% {
+    transform: rotate(0deg) scale(1, 1) translate(0, 0);
+  }
+  25% {
+    transform: rotate(90deg) scale(1.07, 0.95) translate(1.5%, -1%);
+  }
+  50% {
+    transform: rotate(180deg) scale(0.96, 1.08) translate(-1%, 1.5%);
+  }
+  75% {
+    transform: rotate(270deg) scale(1.05, 0.98) translate(1%, 1%);
+  }
+  100% {
+    transform: rotate(360deg) scale(1, 1) translate(0, 0);
+  }
+}
+@keyframes siri-b {
+  0% {
+    transform: rotate(360deg) scale(1.02, 0.97);
+  }
+  33% {
+    transform: rotate(240deg) scale(0.94, 1.09);
+  }
+  66% {
+    transform: rotate(120deg) scale(1.1, 0.93);
+  }
+  100% {
+    transform: rotate(0deg) scale(1.02, 0.97);
+  }
+}
+@keyframes siri-c {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.85;
+  }
+  40% {
+    transform: rotate(-140deg) scale(1.06);
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(-230deg) scale(0.97);
+    opacity: 0.7;
+  }
+}
+@keyframes siri-flare {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: translate(0, 0) scale(1);
+  }
+  35% {
+    opacity: 0.95;
+    transform: translate(-3%, 2%) scale(1.1);
+  }
+  70% {
+    opacity: 0.65;
+    transform: translate(2%, -2%) scale(0.95);
+  }
+}
+
+.animate-ring-pulse {
+  animation: ring-pulse 6s var(--ease-soft) infinite;
+}
+.animate-ring-spin {
+  animation: ring-spin 38s linear infinite;
+}
+.animate-siri-a {
+  animation: siri-a 14s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.animate-siri-b {
+  animation: siri-b 9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.animate-siri-c {
+  animation: siri-c 11s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+/* Contorno vivo: dois brilhos percorrendo a borda + respiração leve do anel */
+@keyframes rim-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rim-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+.animate-rim {
+  animation: rim-spin 4s linear infinite;
+}
+.animate-rim2 {
+  animation: rim-spin-rev 6s linear infinite;
+}
+.animate-breathe {
+  animation: breathe 3s var(--ease-soft) infinite;
+}
+
+/* Enquanto a North fala: brilhos aceleram, como a Siri */
+.logo-lively .animate-rim {
+  animation-duration: 2s;
+}
+.logo-lively .animate-rim2 {
+  animation-duration: 3s;
+}
+.logo-lively .animate-breathe {
+  animation-duration: 2s;
+}
+.animate-siri-flare {
+  animation: siri-flare 7s var(--ease-soft) infinite;
+}
+.animate-light-rise {
+  animation: light-rise 2.4s var(--ease-soft) both;
+}
+.animate-fade-up {
+  animation: fade-up 1s var(--ease-soft) both;
+}
+.animate-scan {
+  animation: scan 7s linear infinite;
+}
+
+@keyframes typing-dot {
+  0%, 60%, 100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+.typing-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: typing-dot 1.2s var(--ease-soft) infinite;
+}
+
+@keyframes caret-blink {
+  0%, 45% {
+    opacity: 1;
+  }
+  50%, 95% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 1px;
+  background: var(--primary);
+  animation: caret-blink 1s steps(1, end) infinite;
+}
+
+@keyframes shimmer-text {
+  0% {
+    background-position: 180% center;
+  }
+  100% {
+    background-position: -80% center;
+  }
+}
+.shimmer-text {
+  background: linear-gradient(
+    90deg,
+    var(--muted-foreground) 0%,
+    var(--foreground) 45%,
+    var(--muted-foreground) 90%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-text 2.4s linear infinite;
+}
+
+
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ring-pulse,
+  .animate-siri-a,
+  .animate-siri-b,
+  .animate-siri-c,
+  .animate-siri-flare,
+  .animate-rim,
+  .animate-rim2,
+  .animate-breathe,
+  .animate-ring-spin,
+  .animate-light-rise,
+  .animate-fade-up,
+  .animate-scan {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

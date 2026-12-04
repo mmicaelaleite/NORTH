@@ -1,0 +1,84 @@
+import { betterAuth } from "better-auth";
+
+import { getPool } from "./db";
+import { escapeHtml, sendMail } from "./mail";
+
+/**
+ * Login da North (Better Auth) sobre o próprio Postgres — tabelas em db/migrations/0002_auth.sql.
+ * - E-mail e senha, com redefinição de senha por e-mail.
+ * - Confirmação de e-mail opcional (AUTH_REQUIRE_EMAIL_VERIFICATION=true em produção).
+ * - Google opcional: só é ativado quando GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET existem.
+ * - Sessão em cookie httpOnly; o servidor valida com `auth.api.getSession({ headers })`.
+ */
+const env = (name: string) => process.env[name]?.trim() || undefined;
+const isOn = (name: string) => ["1", "true", "yes", "on"].includes((env(name) ?? "").toLowerCase());
+
+export const googleEnabled = Boolean(env("GOOGLE_CLIENT_ID") && env("GOOGLE_CLIENT_SECRET"));
+
+function emailLayout(title: string, body: string, url: string, cta: string) {
+  const safeUrl = escapeHtml(url);
+  return {
+    text: `${title}\n\n${body}\n\n${url}\n\nSe não foi você, ignore este e-mail.`,
+    html: `<p style="font-family:sans-serif;font-size:15px">${escapeHtml(body)}</p>
+<p><a href="${safeUrl}" style="font-family:sans-serif">${escapeHtml(cta)}</a></p>
+<p style="font-family:sans-serif;font-size:12px;color:#777">Se não foi você, ignore este e-mail.</p>`,
+  };
+}
+
+export const auth = betterAuth({
+  database: getPool(),
+  secret: env("BETTER_AUTH_SECRET"),
+  baseURL: env("BETTER_AUTH_URL"),
+  advanced: {
+    database: { generateId: "uuid" },
+  },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 6,
+    requireEmailVerification: isOn("AUTH_REQUIRE_EMAIL_VERIFICATION"),
+    revokeSessionsOnPasswordReset: true,
+    async sendResetPassword({ user, url }) {
+      const mail = emailLayout(
+        "Criar uma nova senha",
+        "Recebemos um pedido para criar uma nova senha na sua conta da North.",
+        url,
+        "Criar nova senha",
+      );
+      await sendMail({ to: user.email, subject: "North — criar uma nova senha", ...mail });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: isOn("AUTH_REQUIRE_EMAIL_VERIFICATION"),
+    autoSignInAfterVerification: true,
+    async sendVerificationEmail({ user, url }) {
+      const mail = emailLayout(
+        "Confirme seu e-mail",
+        "Confirme seu e-mail para guardar sua conversa com a North.",
+        url,
+        "Confirmar e-mail",
+      );
+      await sendMail({ to: user.email, subject: "North — confirme seu e-mail", ...mail });
+    },
+  },
+  socialProviders: googleEnabled
+    ? {
+        google: {
+          clientId: env("GOOGLE_CLIENT_ID")!,
+          clientSecret: env("GOOGLE_CLIENT_SECRET")!,
+        },
+      }
+    : {},
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+  },
+});
+
+/** Usuário da sessão atual (validada no servidor) ou null. */
+export async function sessionUser(
+  request: Request,
+): Promise<{ id: string; email: string; name: string } | null> {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session?.user) return null;
+  return { id: session.user.id, email: session.user.email, name: session.user.name };
+}

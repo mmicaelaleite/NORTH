@@ -1,0 +1,6 @@
+#!/bin/sh
+# Depois de baixar commits (git pull): atualiza o Docker desta máquina.
+. "$(git rev-parse --show-toplevel)/.githooks/north-common.sh"
+north_can_act || exit 0
+north_docker_update
+exit 0

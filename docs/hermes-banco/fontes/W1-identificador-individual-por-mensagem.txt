@@ -1,0 +1,316 @@
+O que temos no DB:
+Identificador individual por mensagem.
+Associação com usuário.
+Registro de data e horário.
+Restrição dos papéis permitidos.
+Índice para facilitar a busca de mensagens por usuário e data.
+Exclusão automática das mensagens quando a conta do usuário é excluída.
+O que não temos: 
+
+Atualmente, todas as mensagens de um usuário ficam agrupadas em um único histórico.
+Isso significa que o banco não diferencia formalmente:
+Conversa sobre trabalho.
+Conversa sobre relacionamento.
+Conversa sobre família.
+Conversa sobre objetivos pessoais.
+Conversa iniciada em outro dia.
+A North não tem um identificador de sessão ou conversa associado às mensagens.
+Não existe um mecanismo de arquivamento.
+O histórico cresce indefinidamente. Não encontrei política de retenção ou arquivamento.
+3. Não existe idempotência.
+Se uma mesma solicitação for processada duas vezes, o banco não possui uma chave para reconhecer que se trata da mesma interação. Isso pode gerar registros duplicados em situações de repetição.
+O que já está implementado?
+Separação das memórias por categoria.
+Associação com o usuário.
+Identificador único.
+Restrição para impedir duplicações exatamente iguais.
+Índice para recuperar as memórias mais recentemente atualizadas.
+Atualização automática de updated_at por trigger SQL.
+O que está faltando?
+Aqui encontramos algumas das maiores limitações do sistema.
+1. Não existe uma memória com evolução temporal.
+Imagine que alguém diga:
+Janeiro: quero mudar de emprego.
+Fevereiro: comecei a procurar oportunidades.
+Março: consegui uma entrevista.
+Abril: fui contratado.
+
+O sistema deveria reconhecer que essas informações representam uma evolução de um mesmo objetivo.
+A estrutura atual pode guardar quatro resumos diferentes, mas não possui um mecanismo de evolução de objetivos.
+2. Não existe prioridade das memórias.
+Uma preferência passageira e um objetivo importante podem acabar recebendo o mesmo tratamento.
+3. Não existe confiança ou origem da informação.
+Não há campos para registrar:
+Se a informação foi declarada diretamente pelo usuário.
+Se foi inferida pela inteligência artificial.
+Quando foi confirmada.
+Se está desatualizada.
+Se foi corrigida pelo usuário.
+4. Não existe esquecimento inteligente.
+Não encontrei mecanismos para expirar, consolidar, revisar ou excluir automaticamente informações antigas.
+5. Não existe memória semântica.
+Não há uma estrutura de embeddings ou mecanismo de busca vetorial identificado na migração.
+Isso significa que a North trabalha com resumos textuais recuperados por categoria e data, e não com uma busca semântica avançada.
+
+
+
+Estrutura de Embeddings com Busca Vetorial (Fazer) 
+
+Busca Lexical (Possibilidade de sicronização – Nomes próprios, códigos ou dados específicos)
+Compressão por Extração de Fatos Atômicos (Fact Extraction) – Tentar fazer isso em um modelo de busca, junto ao Embeddings. 
+
+Resumo Recursivo e Árvore de Memória (RAPTOR / MemGPT)
+Para manter a visão macro sem perder o micro, você cria uma pirâmide de resumos:
+Nível 1 (Turno): Mensagens brutas (janela ativa atual, ex: últimas 15 mensagens).
+Nível 2 (Sessão/Dia): Ao fim do dia, um worker comprime todas as mensagens do dia em um "Diário Consolidado" (~200 palavras), mantendo links (IDs) para as mensagens brutas.
+Nível 3 (Semana/Mês): A cada 7 dias, os resumos diários são fundidos em um resumo semanal destacando padrões, projetos ativos e marcos importantes.
+Nível 4 (Perfil Core / Core Memory): Um bloco fixo de ~500 a 1000 tokens injetado sempre no System Prompt contendo verdades absolutas, preferências permanentes, projetos em andamento e regras de comportamento.
+Grafos de Conhecimento (GraphRAG) – Reconhece lugares ou referências de maneira inteligente. (*Utlize para os usuários e material de pscicologia*)
+Ranking Dinâmico  Busca Híbrida (Vetor + FTS5)  - (Para reconhecer o grau de importância do usuário) – (Filtro de peso) – (Core Memory / Regras Fixas)
+
+
+1 -   Recência (Decaimento Exponencial): Memórias de hoje têm peso maior que as de 6 meses atrás — a menos que sejam acessadas novamente (o ato de lembrar reforça a memória e reseta parte do decaimento).
+2 -   Importância Intrínseca (Nota de 1 a 10 atribuída na ingestão): Um pedido de "bom dia" recebe nota 1 (vai direto para o arquivo frio e não polui buscas). Uma decisão de arquitetura de software, um marco pessoal ou uma regra explícita recebe nota 9 ou 10 e ganha prioridade máxima.
+3 -   Relevância Semântica: O quão próximo o assunto atual está daquela memória específica.
+Chunking Inteligente – Formar blocos pequenos para que não se perca nada, formando uma compreensão, mantendo a qualidade e a rapidez na busca das informações. 
+
+(Context Injection) – Ensinar a LLM o resultado que deu certo
+
+RRF (Reciprocal Rank Fusion) – Para não perder o contexto e procurar melhor as informações, uma busca inteligente. 
+
+Metadata Filtering – para fazer uma busca mais consolidada e organizada com especifações.
+
+Knowledge Base (PDF – Pscicologia) + GraphRAG
+Possível arquiquetura:
+
+Ingestion Engine
+Recebe mensagens, identifica assuntos, entidades e possíveis fatos.
+Intelligent Chunking
+Cria blocos contextuais, preservando continuidade e referências.
+RAPTOR Memory Tree
+Constrói resumos hierárquicos de conversas, assuntos e projetos.
+MemGPT Memory Manager
+Gerencia memória ativa, memória de longo prazo e recuperação sob demanda.
+Hybrid Retrieval Engine
+Embeddings + busca lexical + Metadata Filtering + RRF.
+Memory Ranking Engine
+Calcula recência, importância, confiança e relevância contextual.
+Context Injection Engine
+(ESTUDAR ANTES DE EXECUTAR)
+
+Atenção: Não deixar o RAPTOR e MemGPT como dois sistemas independentes tentando resumir e modificar as mesmas informações. Isso pode gerar duplicação, divergência e perda de contexto.
+
+
+
+
+O que foi resolvido com essas inovações:
+
+Lacunas que essa arquitetura resolve
+Cobertura alta, se implementada corretamente
+| Lacuna atual | Solução proposta |
+| Todas as mensagens ficam em um único histórico | north_conversations + sessões |
+| Ausência de separação por assunto | Chunking inteligente |
+| Perda de contexto entre conversas | RAPTOR + recuperação contextual |
+| Limitação de histórico enviado à IA | MemGPT + recuperação sob demanda |
+| Ausência de busca semântica | Embeddings |
+| Busca textual limitada | Busca lexical |
+| Dificuldade para encontrar informações antigas | Busca híbrida + RRF |
+| Resumos sem hierarquia | Árvore RAPTOR |
+| Falta de visão geral dos projetos | Resumos hierárquicos + Core Memory |
+| Dificuldade para recuperar decisões antigas | Chunks com referências às mensagens originais |
+| Ausência de continuidade dos projetos | Memória de continuidade |
+
+Lacunas que ainda precisam de soluções próprias
+Não resolvidas automaticamente
+Lacuna		O que precisamos acrescentar
+Idempotência		Chaves únicas por interação e controle de repetição
+Evolução temporal	Eventos de memória e histórico de versões
+Prioridade		Ranking dinâmico
+Confiança da informação	Proveniência, confiança e confirmação
+Informações desatualizadas	Validade temporal e revisão
+Esquecimento inteligente	Expiração, consolidação e exclusão controlada
+Duplicação semântica	Detecção de fatos equivalentes
+Objetivos em andamento	Entidade de objetivos com estados e marcos
+Relações entre entidades	Knowledge Graph
+Arquivamento	Políticas de retenção e armazenamento
+Auditoria	Logs e rastreabilidade de alterações
+Continuous Stream (Analisar para usar como scheduled)
+
+Idempotência (Chat, PDFs, Fatos / Grafo, Agenda (Criação), Agenda (Aviso))
+
+Bi-Temporalidade (A Verdade Muda com o Tempo)
+State Machines ( Formar arcos temporais)
+1 -   Projetos e Milestones: Um projeto tem estágios (Ideação $\rightarrow$ Prototipagem $\rightarrow$ Produção). O sistema acompanha há quanto tempo você está travado em uma fase e ajusta o tom das sugestões.
+2 -   Rotinas e Padrões Cíclicos: O worker detecta recorrências automaticamente (ex: "toda segunda a sexta ele tem rotina de treino" ou "aos fins de semana ele estuda análise de dados"). Em vez de criar 365 agendamentos isolados, o sistema entende o ritmo da sua semana e sabe quando você está fora do padrão (ex: se você não mencionar o treino por 4 dias úteis seguidos, a IA percebe a quebra de sequência).
+3 -   Contagem Regressiva de Metas: Se você estabelece um objetivo de longo prazo (ex: concluir um curso de 75 semanas ou lançar um sistema até dezembro), a IA calcula automaticamente o progresso temporal (%) e injeta no contexto: [Meta: Lançamento V1 | Prazo: 44 dias restantes | Ritmo: No prazo].
+# Ancoragem Relativa e Resolução de Ambiguidade Temporal (Para pegar o momento por referências)
+
+
+Muitas vezes você não dá uma data exata na conversa, mas dá pistas temporais relativas:
+# "Semana passada tive um problema parecido..."
+# "Depois que eu terminar essa etapa do banco..." (Evento condicionado a outro evento, sem data fixa).
+# "Lembra daquela época em que eu estava configurando o notebook?"
+# Para resolver isso de forma ampla:
+# Gatilhos Condicionais (Event-Driven Triggers): Na tabela de eventos, o campo de disparo não precisa ser apenas datetime. Ele pode ser um evento lógico (trigger_condition = "quando o usuário concluir a ingestão de PDFs"). Assim que o grafo registrar que a etapa A foi concluída, a IA automaticamente dispara o próximo passo que você havia planejado semanas antes.
+# Janela de Contexto Dinâmica: Quando você menciona "naquela época" ou "há uns dois meses", o roteador traduz expressões vagas em intervalos matemáticos (now - 75 days até now - 45 days) e restringe a busca vetorial exatamente àquela fatia do histórico único.
+
+Narrativa Evolutiva (O conto atrás de cada evento) 
+
+Gatilhos Condicionais (Lembretes baseados em conquistas/etapas, não apenas no relógio.)
+
+Deltas Narrativos (Visão macro da sua própria jornada ao longo dos meses.)
+# Source Authority ( auditoria das fontes)
+
+0.95 – 1.00 (Fonte Primária / Documental): Dados extraídos de PDFs técnicos, manuais oficiais, códigos validados que rodaram sem erro ou regras explícitas fixadas por você ("Regra absoluta: nunca faça X").
+# 0.80 – 0.90 (Fato Declarativo Direto): Afirmações objetivas suas sobre sua realidade ("Meu notebook é um Acer Predator Helios 300", "Moro em São Paulo").
+# 0.50 – 0.70 (Inferência ou Hipótese): Ideias em fase de brainstorming ("Acho que vou testar DuckDB", "Talvez seja melhor usar ChromaDB").
+# 0.20 – 0.40 (Suposição da IA): Conexões ou insights gerados pelo próprio LLM cruzando PDFs e conversas, mas ainda não validados por você.
+# Modalidade Linguística (Análise de Certeza na Fala)
+# Na hora de extrair a tripla (Sujeito) —[RELAÇÃO]→ (Objeto), o worker.
+# Corroboração (Consenso Multi-Fonte  - Mostra as fontes e auxilia com o material apresentado)
+
+
+Feedback Loop (Para o modo negativo de avaliação)  - Considerar menos usado e não como absoluto. Somente em casos graves considerar o absoluto. 
+
+
+
+A Máquina de Estados do Ciclo de Vida (lifecycle_status)  - Verificar
+# Toda informação extraída (fato atômico, chunk de PDF ou aresta do grafo) nasce com um estado e transita entre eles sem nunca sofrer DELETE:
+# Plaintext
+# [ACTIVE] ──(Prazo vence / Confiança cai)──► [NEEDS_REVIEW]
+# │                                              │
+# ├──(Contrariado por fato novo)──► [SUPERSEDED] ◄┘ (Usuário diz que mudou)
+# │                                              │
+# └──(Prazo máximo expira sem uso)─► [ARCHIVED] ◄┘ (Usuário confirma que continua) ──► volta para [ACTIVE]
+# ACTIVE (Vigente): É a verdade atual. Entra normalmente nas buscas do LLM.
+# NEEDS_REVIEW (Suspeito / Vencendo): Passou do prazo de validade estimado, mas ainda não foi desmentido. Pode ser usado com ressalvas ou validado na próxima conversa.
+# SUPERSEDED (Substituído): Foi oficialmente substituído por uma informação mais nova (ex: troca de ferramenta, nova versão de PDF). Fica oculto nas buscas padrão, mas acessível se você perguntar sobre o passado.
+# ARCHIVED (Expirado / Frio): Informações efêmeras ou muito antigas sem relevância atual. Ficam apenas no armazenamento frio (unified_messages e FTS5).
+# Query Guardrails  (Filtro volátil para eventos)
+
+Modo Histórico / Arqueologia (Quando você pede um exemplo do passado): Se você perguntar "Como fazíamos isso em outubro?" ou "Me dê um exemplo antigo", o roteador remove o filtro lifecycle_status = 'ACTIVE' e busca também em SUPERSEDED e ARCHIVED, ordenando por data.
+
+Os 3 Gatilhos de Controle e Invalidação (Verifica e sonda)
+# Para o banco não depender de manutenção manual sua, o controle ocorre automaticamente em três momentos:
+# Gatilho 1: Na Entrada (Detecção de Contradição e Substituição)
+# Sempre que um fato novo entra no worker, ele verifica se já existe algo ACTIVE para a mesma entidade e relação:
+# Busca registros ACTIVE com mesma (entidade, relação) ou similaridade vetorial $> 0.88$.
+# Um prompt leve de verificação pergunta ao LLM: "O fato novo [B] atualiza, contradiz ou complementa o fato antigo [A]?"
+# Se atualiza/contradiz:
+# O registro antigo recebe lifecycle_status = 'SUPERSEDED', valid_until = now(), e superseded_by = id_do_novo.
+# O registro novo nasce como ACTIVE com valid_from = now().
+# Gatilho 2: No Tempo (Cron Job Diário de Validade)
+# Um script roda uma vez por dia (ex: às 03h00 da manhã) aplicando as regras de TTL (Time-To-Live) conforme a volatilidade do dado:
+# Efêmeros (EPHEMERAL, TTL = 24h): Mudam direto de ACTIVE para ARCHIVED.
+# Curto/Médio Prazo (SHORT_TERM / MEDIUM_TERM): Quando now() > next_review_at, mudam de ACTIVE para NEEDS_REVIEW e têm o confidence_score reduzido em 20%.
+# Gatilho 3: No Uso (Renovação Silenciosa — Touch-to-Renew)
+# Se a IA usar um fato ACTIVE ou NEEDS_REVIEW na resposta e você continuar a conversa concordando com o contexto (sem corrigir), o sistema entende que aquela informação continua válida e empurra o next_review_at para frente (ex: +60 dias), restaurando o confidence_score.
+# Como Conduzir a Revisão sem Interromper o Fluxo
+
+
+  Fila de Revisão Contextual (Injeção Silenciosa): Quando você inicia uma conversa sobre um tópico X, o motor de busca verifica se existe algum nó ligado a X com lifecycle_status = 'NEEDS_REVIEW'. Se existir, ele passa essa única pendência no contexto do sistema:
+# Plaintext
+# [PENDÊNCIA DE REVISÃO OPCIONAL]
+# Se fizer sentido natural na resposta, confirme se isso ainda procede.
+#   Consolidação de Resposta:
+# Se você responder "Sim, ainda roda assim" $\rightarrow$ UPDATE atomic_facts SET lifecycle_status = 'ACTIVE', next_review_at = datetime('now', '+60 days').
+# Se você responder "Não, agora automatizei tudo" $\rightarrow$ SUPERSEDED no antigo e cria o novo.
+#   Comando de Auditoria Manual (Opcional): Você pode criar um comando direto (ex: /revisar) que lista os 5 fatos mais antigos em NEEDS_REVIEW caso queira fazer uma limpeza rápida de uma vez.
+# Duplicação semântica Detecção
+
+			NLI — Natural Language Inference (Subjulgar mudanças e não é feito para julgar a mesma circustância como o mesmo peso)
+
+embedding de F_{novo}
+# Busque no banco vetorial (sqlite-vec / FAISS) os Top 3 fatos vigentes (ACTIVE) mais próximos dele usando Similaridade de Cosseno.
+# Aplique duas zonas de corte:
+# Similaridade $\ge 0.94$ (Duplicata Praticamente Idêntica): Não chama o LLM. O sistema assume que é o mesmo fato, descarta a inserção nova, incrementa o evidence_count do fato antigo, atualiza o last_confirmed_at = now() e anexa o novo source_msg_id na lista de proveniência.
+# Similaridade $< 0.78$ (Fato Totalmente Novo): Insere diretamente como um registro novo, sem gastar processamento extra.
+# Zona Cinzenta ($0.78 \le \text{Similaridade} < 0.94$): É aqui que moram as paráfrases, atualizações parciais ou contradições. Esse par F_text{antigo}, F_text{novo} segue para a Camada 2.
+# A Máquina de Estados dos Objetivos
+# O worker de compreensão monitora suas conversas para mover o objetivo automaticamente entre estados, sem que você precise preencher formulários
+# Taxonomia Fechada + Extensível (Defenir uma base para não criar uma confusão de ideias)
+
+
+O maior erro ao pedir para um LLM extrair relações livremente é ele criar 50 verbos diferentes para a mesma coisa (USA, UTILIZA, EMPREGA, RODA_COM). Isso quebra as consultas no grafo.
+# Solução: Defina uma ontologia base com ~12 a 15 predicados canônicos em caixa alta e instrua o worker de extração a mapear qualquer verbo para um deles (guardando a nuance na descrição da aresta):
+# Estruturais / Dependência: USA, DEPENDE_DE, FAZ_PARTE_DE, SUBSTITUI
+# Causalidade / Resolução: CAUSA, RESOLVE, BLOQUEIA, OTIMIZA
+# Ação / Propriedade: TRABALHA_EM, CRIOU, CONHECE, DECIDIU
+# Temporais / Documentais: REFERENCIA, CONTRADIZ, PRECEDE
+# Knowledge Graph (Utilize como alternativa de gerenciamento)
+
+
+Data Lifecycle Rules (Segurança na retenção de dados)
+# Ação: Mensagens com mais de 365 dias são exportadas em lote para arquivos Parquet mensais (com validação de hash SHA-256 para garantir que nada foi corrompido). No SQLite, o texto bruto pode ser substituído por um ponteiro para o arquivo Parquet (mantendo o msg_id, timestamp e o índice FTS5 leve), reduzindo o tamanho do .db ativo em até 80%.
+PDFs e Knowledge Base (documents):
+# Política: Versionamento Imutável.
+# Ação: O arquivo PDF original nunca é apagado; fica guardado em uma pasta de cofre (/vault/pdfs/{sha256}.pdf). Se um manual for substituído por uma versão nova, os chunks da versão antiga descem para a camada WARM (SUPERSEDED).
+# Eventos de Agenda e Objetivos Concluídos:
+# Política: Histórico de Conquistas.
+# Ação: Após 30 dias da conclusão (COMPLETED), saem do radar ativo do prompt e descem para a camada WARM, servindo apenas como evidência histórica quando você pedir retrospectivas ou exemplos de projetos passados.
+# Resgate Transparente (Waterfall Retrieval): 
+
+
+Backup e Integridade (Blindagem Contra Perda Física)
+
+Checksums de Auditoria: Cada arquivo .parquet gerado na camada COLD salva seu hash SHA-256 em uma tabela de manifesto (archive_manifest), garantindo que o histórico de anos atrás permaneça íntegro e verificável para sempre.
+# Snapshot Atômico (backup)
+
+Separação entre Dados Mutáveis e Imutáveis (Backup Incremental)
+
+Você não compacta tudo em um pacote gigante toda vez:
+# Pacote Diário (Apenas o que muda): Compacta somente o clone do banco SQLite (memory_snapshot.db) e os registros do mês atual. Como são apenas textos e tabelas estruturadas, esse arquivo fica minúsculo.
+# Cofre Estático (O que nunca muda): Seus PDFs e os arquivos históricos de meses anteriores já fechados ficam em pastas separadas. O backup deles é incremental — o sistema apenas verifica se entrou algum arquivo novo na pasta e copia somente a novidade para o destino final (HD externo ou nuvem).
+# Compactação Extrema com Zstandard (Para o pacote diário do banco de dados)
+
+
+Ele reduz o tamanho de bancos de dados baseados em texto em até 80%, rodando em poucos segundos usando todos os núcleos do seu processador.
+# Antes de compactar, o sistema gera um código verificador (SHA-256) para garantir que, se você precisar restaurar o backup daqui a dois anos, terá certeza absoluta de que o arquivo não sofreu nenhuma falha no disco.
+# Multi-Tenancy e Sessão de Login (PRESTAR ATENÇÃO ANTES DE INICIAR)
+# Antes de auditar, toda tabela do seu sistema (unified_messages, atomic_facts, graph_nodes, scheduled_events, goals) precisa ganhar uma coluna obrigatória: user_id. Isso isola os dados de cada usuário no mesmo banco e prepara o terreno para a auditoria.
+# Tabelas de Identidade e Acesso:
+# users: user_id (UUID), username, email, password_hash (Argon2id ou bcrypt), role (ADMIN / USER), created_at, is_active.
+# auth_sessions: session_id (UUID), user_id, token_hash, device_info (ex: Windows / Desktop App ou Discord Bot), ip_address, created_at, expires_at, revoked_at.
+# O pulo do gato: Toda requisição que chega no backend (uma mensagem sua, um upload de PDF ou uma ação de um worker) carrega um Contexto de Execução (ExecutionContext) contendo:
+# user_id: Quem é o dono do dado.
+# session_id: Em qual login isso aconteceu (ou SYSTEM_WORKER se foi um processo automático em background).
+# trace_id: Um UUID único gerado para aquela ação específica (liga a mensagem original até o fato extraído e o nó criado no grafo).
+# Rastreabilidade por trace_id para (Para o Raciocínio da IA)
+# 1 -  O backend gera trace_id = "trc_9981".
+# Salva a mensagem em unified_messages com trace_id = "trc_9981".
+# O worker em background lê essa mensagem, extrai 2 fatos, atualiza 1 objetivo e cria 1 evento na agenda — todos gravados com o mesmo trace_id = "trc_9981".
+# 2  - O que isso te dá na prática: Se um dia a IA responder algo estranho ou marcar um objetivo como concluído por engano, você consulta SELECT * FROM audit_log WHERE trace_id = 'trc_9981' e vê o filme completo: qual mensagem disparou, qual worker rodou, o que estava antes e o que foi alterado.
+# Retenção dos Logs de Auditoria (Sem Inchar o Banco)
+
+
+Como a audit_log cresce a cada ação, aplique a mesma política de Camadas Térmicas que vimos antes:
+# Últimos 90 dias: Ficam na tabela audit_log do SQLite ativo para consulta instantânea.
+# Acima de 90 dias: O job semanal exporta os logs antigos para arquivos audit_YYYY_MM.parquet compactados com Zstandard, mantendo o banco principal leve e preservando 100% da trilha legal e histórica para sempre.
+# Context Propagation com trace_id e correlation_id (Rastreabilidade de Ponta a Ponta)
+
+Em arquiteturas com workers em background, o maior risco é perder a ligação entre a ação do usuário e o efeito colateral gerado pela IA segundos depois.
+
+
+Como funciona: Toda requisição HTTP/WebSocket autenticada gera um objeto ExecutionContext logo no middleware de entrada contendo user_id, session_id e um trace_id (UUIDv7, que já embute o timestamp ordenável).Propagação: Quando a mensagem vai para a fila do worker (extração de fatos, atualização de grafo ou deduplicação), o trace_id viaja junto no payload.Resultado: Com uma única query (WHERE trace_id = '...'), você reconstrói toda a árvore de causalidade: Login/Sessão $\rightarrow$ Mensagem enviada $\rightarrow$ Prompt usado pelo worker $\rightarrow$ Fatos extraídos $\rightarrow$ Arestas modificadas no grafo.
+
+
+Isolamento Estrito por Tenant (user_id Enforcement + Views)
+
+Para garantir que um usuário nunca acesse ou vaze vetores, PDFs ou fatos de outro usuário no mesmo banco:
+# Chave Composta / Filtro Obrigatório: Nenhuma query no repositório de dados pode ser executada sem receber explicitamente o user_id extraído do token de sessão (nunca vindo do corpo do JSON enviado pelo cliente).
+# Segregação na Busca Vetorial: No sqlite-vec ou na etapa de pré-filtragem, o user_id atua como partição lógica obrigatória antes do cálculo de similaridade de cosseno — impedindo que a IA recupere um chunk de PDF de outro usuário por semelhança semântica.
+# Snapshot Diffing (Registro de Delta Estruturado)
+# Gravar o objeto inteiro a cada alteração incha o banco rapidamente.
+# A técnica: Em vez de salvar o registro completo em old_value_json e new_value_json, o logger calcula apenas o JSON Diff (RFC 6902) — ou seja, guarda estritamente os campos que mudaram (ex: {"confidence_score": {"old": 0.65, "new": 0.95}, "status": {"old": "UNVERIFIED", "new": "CONFIRMED"}}).
+# Benefício: Economia de até 85% de espaço na auditoria mantendo 100% da capacidade de reverter (rollback) qualquer alteração feita por engano pelo worker da IA.
+# Auditoria de Autenticação, Sessões e Rate Limiting Comportamental
+# Para proteger a camada de login e acesso aos dados pessoais:
+# Token Rotation & Device Fingerprinting: Armazene apenas o hash (SHA-256) dos Refresh Tokens na tabela auth_sessions, vinculados ao User-Agent/dispositivo. Se um token já revogado for reutilizado, o sistema detecta roubo de sessão, revoga todas as sessões ativas daquele user_id e grava um evento crítico SECURITY_TOKEN_REUSE_DETECTED.
+# Auditoria de Leitura Sensível (Data Access Logging): Além de auditar escritas (CREATE/UPDATE), registre acessos de leitura em recursos críticos: download/abertura de PDFs originais, exportação de backups .tar.zst e consultas ao histórico frio (.parquet).
+# Sanitização (PII Masking) nos Logs de Aplicação: Logs de erro/debug do sistema (stdout/arquivos .log) nunca devem imprimir senhas, tokens, nem o conteúdo bruto de mensagens privadas — apenas os IDs (user_id, msg_id, trace_id).
+# Data-at-Rest Protection 
+
+Como o banco concentra toda a memória, documentos e histórico de vida do usuário
+
+ SQLCipher (ou criptografia de camada): Se o projeto exigir proteção contra acesso físico ao disco caso o notebook seja perdido/roubado, substituir o driver padrão do SQLite pelo SQLCipher criptografa o arquivo .db inteiro em AES-256 de forma transparente, exigindo a chave derivada da autenticação para abrir o banco.
+# Backups Criptografados: Antes de sincronizar o pacote .tar.zst com qualquer nuvem externa, aplique criptografia simétrica (Age ou AES-GCM via biblioteca cryptography do Python), garantindo que o backup seja ilegível fora do seu ambiente.

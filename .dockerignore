@@ -1,0 +1,25 @@
+# Contexto de build das imagens que usam a raiz do projeto (docker/app, docker/worker, docker/migrate).
+# Nada de dependências do Windows, segredos, dados de usuário ou arquivos grandes na imagem.
+node_modules
+.env
+.env.*
+!.env.example
+.output
+.vinxi
+.tanstack
+.nitro
+dist
+data
+backups
+marketing
+docs
+tests
+*.pdf
+*.zip
+*.parquet
+*.log
+.git
+.claude
+north-projeto
+.vscode
+.idea
