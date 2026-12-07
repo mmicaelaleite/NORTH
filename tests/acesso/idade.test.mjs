@@ -61,7 +61,7 @@ test("A3.3 desafio pelo método de teste: abre, conclui uma vez e consulta", asy
 });
 
 test("A3.3 método indisponível, identificador desconhecido e GET não suportado", async () => {
-  const ind = await call("/api/age-verification/challenge", { method: "cin_ocr_face" });
+  const ind = await call("/api/age-verification/challenge", { method: "metodo_inexistente" });
   assert.equal(ind.status, 400);
   assert.equal(ind.body.code, "METHOD_UNAVAILABLE");
   const desc = await call("/api/age-verification/status", {

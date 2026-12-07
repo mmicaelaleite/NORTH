@@ -122,6 +122,11 @@ describe("A3.6 adaptador cin_ocr_face", () => {
     );
     const quebra = setup({ decode: async () => Promise.reject(new Error("x")) }).adapter;
     assert.equal((await quebra.verify(ev())).reason, "image_invalid");
+    const semOcr = setup({ ocr: async () => Promise.reject(new Error("x")) }).adapter;
+    const err = console.error;
+    console.error = () => {};
+    assert.equal((await semOcr.verify(ev())).reason, "ocr_failed");
+    console.error = err;
   });
 
   it("aceita o prefixo data:image/…;base64, do navegador", () => {

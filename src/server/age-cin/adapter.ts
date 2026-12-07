@@ -55,6 +55,14 @@ export function readEvidence(
   return { document, selfie };
 }
 
+/** Falha técnica de uma etapa: registra só a etapa e o tipo do erro (nunca dado da evidência). */
+function stageFailed(stage: string, error: unknown): AdapterResult {
+  const e = error as { name?: unknown; code?: unknown } | null;
+  const kind = [e?.name, e?.code].filter((x) => typeof x === "string").join("/") || "erro";
+  console.error(`[north-age] cin_ocr_face: falha técnica na etapa ${stage} (${kind})`);
+  return { outcome: "INCONCLUSIVE", reason: `${stage}_failed` };
+}
+
 export function createCinFaceAdapter(deps: CinFaceDeps): AgeAdapter {
   return {
     method: CIN_FACE_METHOD,
@@ -66,7 +74,11 @@ export function createCinFaceAdapter(deps: CinFaceDeps): AgeAdapter {
       const images: RgbImage[] = [];
       const vectors: Float32Array[] = [];
       try {
-        texts = await deps.ocr(input.document);
+        try {
+          texts = await deps.ocr(input.document);
+        } catch (error) {
+          return stageFailed("ocr", error);
+        }
         const today = deps.today?.() ?? todayInBrazil();
         const dates = texts.map((t) => birthDateFromText(t, today));
         texts = [];
@@ -88,16 +100,32 @@ export function createCinFaceAdapter(deps: CinFaceDeps): AgeAdapter {
           images.push(doc);
           self = await deps.decode(input.selfie);
           images.push(self);
-        } catch {
+        } catch (error) {
+          // imagem que não decodifica é "inválida"; módulo de decodificação ausente é falha técnica
+          const code = (error as { code?: unknown } | null)?.code;
+          if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") {
+            return stageFailed("decode", error);
+          }
           return { outcome: "INCONCLUSIVE", reason: "image_invalid" };
         }
-        const models = await deps.models();
-        const docFace = await faceEmbedding(models, doc, 0.5);
+        let models: FaceModels;
+        try {
+          models = await deps.models();
+        } catch (error) {
+          return stageFailed("models", error);
+        }
+        let docFace: Float32Array | null;
+        let selfieFace: Float32Array | null;
+        try {
+          docFace = await faceEmbedding(models, doc, 0.5);
+          if (docFace) vectors.push(docFace);
+          selfieFace = docFace ? await faceEmbedding(models, self, 0.6) : null;
+          if (selfieFace) vectors.push(selfieFace);
+        } catch (error) {
+          return stageFailed("face", error);
+        }
         if (!docFace) return { outcome: "INCONCLUSIVE", reason: "document_face_not_found" };
-        vectors.push(docFace);
-        const selfieFace = await faceEmbedding(models, self, 0.6);
         if (!selfieFace) return { outcome: "INCONCLUSIVE", reason: "selfie_face_not_found" };
-        vectors.push(selfieFace);
         if (cosine(docFace, selfieFace) < deps.threshold) {
           return { outcome: "INCONCLUSIVE", reason: "face_mismatch" };
         }
