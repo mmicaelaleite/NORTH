@@ -7,7 +7,7 @@
 |---|---|---|---|
 | §1, §6.1 | Preservar Better Auth, Postgres, RLS, `withUser()`, `north_messages`, `north_memories`, AI Gateway; evoluir por migrations aditivas | AGENTE regras 6, 10, 20 (vale para todas) | — |
 | §1.1 P0 | Método 18+ definido | A3.0 | DEC-020 (opções) → **DEC-022** (escolhido, depende do jurídico) |
-| §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | A3.4 `40a7a06`; A3.5 (hash no PROGRESSO) |
+| §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | A3.4 `40a7a06`; A3.5 `45e7547` |
 | §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | A1.1 `703706f`; A1.2 `f68f429` |
 | §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 `d02b3f8` (mapa); A2.4 `56646aa` |
 | §1.1 P1 | Status de conta | A2.2 | A2.2 `144c22d` |
@@ -44,7 +44,7 @@
 | §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | A3.2 `7204a5d` |
 | §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | |
 | §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | A3.4 `40a7a06` |
-| §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | A3.5 (DEC-025; hash no PROGRESSO) |
+| §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | A3.5 `45e7547` (DEC-025) |
 | §4.3 | Não guardar documentos em lugar nenhum | AGENTE regra 8, A3.10 | |
 | §4.3 | Revisão/contestação | A3.8, A4.3 | |
 | §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | A3.2 `7204a5d` (24 h, configurável) |

@@ -242,7 +242,7 @@ test("A2.9 GET /api/account/me: visitante 401; conta logada vê só os próprios
     email: a.email,
     emailVerified: false,
     accountStatus: "active",
-    ageStatus: "NOT_STARTED",
+    ageStatus: "VERIFIED", // desde a A3.5 a conta nasce com o ticket 18+
   });
   assert.ok(!JSON.stringify(me).includes(b.email), "nunca dados de outra conta");
 
