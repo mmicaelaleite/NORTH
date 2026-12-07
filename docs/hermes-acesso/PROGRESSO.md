@@ -13,7 +13,7 @@
 - (07/12, A2.3) **Quando quiser ter um administrador** (não é urgente; nenhuma tarefa da A2 depende disso): depois de criar a sua conta pelo app, rode no Windows, na pasta do projeto: `node scripts/admin/promover-admin.mjs --email SEU-EMAIL --papel admin` (só mostra) e depois o mesmo comando com `--sim` no fim (confirma). O script só aceita o banco local.
 
 - (07/12, **A3.6 — bloqueada, precisa do humano**) O método da DEC-022 (OCR da CIN + comparação de rosto, tudo local) precisa de peças que o projeto **não tem**. Já existem no `node_modules`: `onnxruntime-node` e `sharp` (servem para rodar os modelos de rosto e preparar as imagens). Faltam:
-  1. **Leitor de texto (OCR) em português** — pacote novo. Comando, no Windows, na pasta do projeto:
+  1. ✅ (07/12, ~07:10 UTC: encontrei `package.json`/`package-lock.json` com `tesseract.js ^5.1.1` e o pacote no `node_modules` — o humano rodou o comando; registrado no commit "A3.6 (preparação)") **Leitor de texto (OCR) em português** — pacote novo. Comando, no Windows, na pasta do projeto:
      `npm.cmd install tesseract.js@5`
      (depois me avise; eu faço o commit do `package.json`/`package-lock.json` junto com a A3.6.)
   2. **Arquivos dos modelos** (não são pacotes; ~38 MB no total; ficam fora do git, em `data/models/`, que já é ignorado). No PowerShell, na pasta do projeto:
