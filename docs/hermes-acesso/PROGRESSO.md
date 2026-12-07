@@ -196,9 +196,19 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - 🧪 Mailpit (`tests/acesso/email.test.mjs`, novo; Docker em `fe52d30`): cadastro → `emailVerified = false`; `POST /api/auth/send-verification-email` → 200; o e-mail "North — confirme seu e-mail" chega ao Mailpit; o link marca `emailVerified = true` → **2/2** (inclui: link adulterado não confirma nada). Este caminho já funcionava antes (é do Better Auth); o teste fica como regressão.
     - `npm test` → **68/68**; `tsc` → exit 0; ESLint → 0 problemas.
     - **Não testado ponta a ponta**: o app rodando com `NORTH_ENV=production` (cadastro sem sessão até confirmar; login recusado sem confirmação). Exige subir o app em modo produção, o que só o humano faz; está coberto pelos testes unitários. Proposta: fazer na A6.2 (migrations do zero) com o humano.
-    - Docker/e2e depois deste commit (o compose mudou): registrado na A2.7.
-    Arquivos: `src/server/env.ts`, `src/server/env.test.ts`, `tests/acesso/email.test.mjs` (novos); `src/server/auth.ts`, `src/server/require-access.ts`, `docker-compose.yml` (DEC-015), `.env.example`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.7.
-- [ ] **A2.7** Recuperação de senha e limite de tentativas
+    - Docker em `60f5c32` (compose novo aplicado pelo vigia): e2e **29/29**. Como o cadastro abriu sessão sem confirmar o e-mail, o app está de fato em `NORTH_ENV=local` (em produção o cadastro não abriria sessão).
+    Arquivos: `src/server/env.ts`, `src/server/env.test.ts`, `tests/acesso/email.test.mjs` (novos); `src/server/auth.ts`, `src/server/require-access.ts`, `docker-compose.yml` (DEC-015), `.env.example`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `60f5c32`.
+- [x] **A2.7** Recuperação de senha e limite de tentativas
+  Evidência (07/12/2026) — `tests/acesso/senha.test.mjs` (novo), pelo endpoint, Docker em `60f5c32`, **5/5** (~85 s, por causa dos limites de tentativas):
+    - pedido de nova senha: e-mail **com** e **sem** conta → mesmo status (200) e **mesmo corpo**;
+    - link de nova senha: validade de **1 hora** (`expiresAt` no banco ≈ agora + 3600 s); usado uma vez → 200; **segunda vez → 400 `INVALID_TOKEN`**; a senha antiga deixa de entrar, a nova entra;
+    - link **vencido** (validade movida para o passado no banco): formulário → 400 `INVALID_TOKEN`; link do e-mail → 302 para a tela com `error=INVALID_TOKEN`; a senha atual continua valendo;
+    - login errado: senha errada e e-mail sem conta → mesmo 401 e **mesmo corpo**;
+    - excesso de tentativas: 4 logins seguidos → **429** com `X-Retry-After`; o 429 de um e-mail sem conta tem o **mesmo corpo**; depois da janela de 10 s volta a responder 401.
+    - **Nada falhou, então não corrigi nada** (o plano manda corrigir só o que falhar). Regras em vigor (Better Auth 1.7.29, por IP): login/cadastro/troca de senha 3 a cada 10 s; pedido de nova senha e de confirmação de e-mail 3 por minuto; tela já traduz o 429 ("Muitas tentativas em pouco tempo…").
+    - Achados para o Gate A2 (não são falhas destes testes): (1) o limite é **por IP**, não por conta — alguém com muitos IPs poderia tentar senhas de uma conta sem ser bloqueado; bloqueio automático por conta tem o risco oposto (qualquer um trava a conta de outra pessoa). (2) No ambiente local, cadastrar um e-mail que já tem conta responde "já existe" (revela quem tem conta); **em produção não**, porque com a confirmação de e-mail obrigatória (A2.6) o Better Auth devolve resposta genérica (`sign-up.mjs`: `shouldReturnGenericDuplicateResponse`). A partir da A3.5 o cadastro exige ticket 18+, o que também dificulta a varredura.
+    - Regressão: `npm test` 68/68 (sem mudança de código nesta tarefa).
+    Arquivos: `tests/acesso/senha.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.8.
 - [ ] **A2.8** Google desligado até o 18+ cobrir OAuth
 - [ ] **A2.9** `GET /api/account/me`
 - [ ] 🛑 **Gate A2** — aprovado pelo humano em: —
