@@ -13,6 +13,28 @@ import { AgeVerificationError, type AgeVerificationService } from "@/server/age-
  * `status` é POST (e não GET, como sugeria o plano) para o identificador — que funciona como
  * senha do desafio — não ir parar em endereço, histórico do navegador ou log de proxy.
  */
+/** Cookie do ticket de cadastro (A3.4): HttpOnly (o JavaScript da página não lê), só vai para /api/auth. */
+export const TICKET_COOKIE = "north_age_ticket";
+
+export function ticketCookie(ticket: string, ttlSeconds: number, secure: boolean): string {
+  return [
+    `${TICKET_COOKIE}=${ticket}`,
+    "Path=/api/auth",
+    `Max-Age=${ttlSeconds}`,
+    "HttpOnly",
+    "SameSite=Lax",
+    ...(secure ? ["Secure"] : []),
+  ].join("; ");
+}
+
+export function withTicketCookie(ttlSeconds: number, secure: boolean) {
+  return (response: Response, ticket: string): Response => {
+    const headers = new Headers(response.headers);
+    headers.append("set-cookie", ticketCookie(ticket, ttlSeconds, secure));
+    return new Response(response.body, { status: response.status, headers });
+  };
+}
+
 export type RateLimiter = (key: string, windowSeconds: number, max: number) => Promise<boolean>;
 
 export type AgeRoutesDeps = {

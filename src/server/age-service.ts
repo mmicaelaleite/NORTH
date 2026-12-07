@@ -1,6 +1,6 @@
 import { getIP } from "better-auth/api";
 
-import { createAgeRoutes } from "@/server/age-routes";
+import { createAgeRoutes, withTicketCookie } from "@/server/age-routes";
 import { pgChallengeStore } from "@/server/age-store";
 import { createAgeVerificationService, createTestAdapter } from "@/server/age-verification";
 import { auth } from "@/server/auth";
@@ -12,11 +12,13 @@ import { readLimit } from "@/server/device-guard";
  * Ligação real do motor 18+ (A3.1–A3.4): adaptadores disponíveis, banco e limites.
  * Métodos: "test" (só NORTH_ENV=local). O método escolhido na DEC-022 entra na A3.6.
  */
+const TICKET_TTL_SECONDS = readLimit(process.env.AGE_TICKET_TTL_SECONDS, 600);
+
 export const ageService = createAgeVerificationService({
   adapters: [createTestAdapter(() => isProduction())],
   store: pgChallengeStore,
   challengeTtlSeconds: readLimit(process.env.AGE_CHALLENGE_TTL_SECONDS, 900),
-  ticketTtlSeconds: readLimit(process.env.AGE_TICKET_TTL_SECONDS, 600),
+  ticketTtlSeconds: TICKET_TTL_SECONDS,
 });
 
 export const ageRoutes = createAgeRoutes({
@@ -36,4 +38,5 @@ export const ageRoutes = createAgeRoutes({
     status: { windowSeconds: 600, max: readLimit(process.env.AGE_RATE_STATUS, 120) },
   },
   maxBodyBytes: 10 * 1024 * 1024,
+  deliverTicket: withTicketCookie(TICKET_TTL_SECONDS, isProduction()),
 });

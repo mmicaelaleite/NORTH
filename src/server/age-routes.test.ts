@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { createAgeRoutes, type AgeRoutesDeps } from "./age-routes";
+import { createAgeRoutes, ticketCookie, withTicketCookie, type AgeRoutesDeps } from "./age-routes";
 import {
   createAgeVerificationService,
   createTestAdapter,
@@ -130,6 +130,41 @@ describe("A3.3 rotas da verificação 18+", () => {
       assert.match(k, /^[0-9a-f]{64}$/);
       assert.ok(!k.includes("203.0.113"));
     }
+    restore();
+  });
+});
+
+describe("A3.4 entrega do ticket", () => {
+  it("cookie HttpOnly, só para /api/auth, curto; Secure em produção", () => {
+    const c = ticketCookie("T".repeat(43), 600, false);
+    assert.match(
+      c,
+      /^north_age_ticket=T{43}; Path=\/api\/auth; Max-Age=600; HttpOnly; SameSite=Lax$/,
+    );
+    assert.match(ticketCookie("x", 600, true), /; Secure$/);
+  });
+
+  it("VERIFIED entrega o ticket só no cookie (nunca no corpo); outros resultados não entregam", async () => {
+    const { routes, restore } = setup({ deliverTicket: withTicketCookie(600, false) });
+    const open = async () =>
+      (
+        (await (await routes.challenge(post({ method: "test" }, "203.0.113.50"))).json()) as {
+          challengeId: string;
+        }
+      ).challengeId;
+    const ok = await routes.complete(
+      post({ challengeId: await open(), evidence: { testOutcome: "VERIFIED" } }),
+    );
+    const cookie = ok.headers.get("set-cookie") ?? "";
+    const ticket = /north_age_ticket=([^;]+)/.exec(cookie)?.[1] ?? "";
+    assert.match(ticket, /^[A-Za-z0-9_-]{43}$/);
+    const body = await ok.text();
+    assert.ok(!body.includes(ticket));
+    assert.deepEqual(JSON.parse(body), { status: "VERIFIED", ticketIssued: true });
+    const no = await routes.complete(
+      post({ challengeId: await open(), evidence: { testOutcome: "NOT_ELIGIBLE" } }),
+    );
+    assert.equal(no.headers.get("set-cookie"), null);
     restore();
   });
 });

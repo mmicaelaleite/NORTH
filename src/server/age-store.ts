@@ -30,15 +30,18 @@ export const pgChallengeStore: ChallengeStore = {
         }
       : null;
   },
-  async complete(handleHash, outcome: AgeOutcome, reason) {
+  async complete(handleHash, outcome: AgeOutcome, reason, ticketHash, ticketTtlSeconds) {
     const { rows } = await getPool().query<{ r: "done" | "not_pending" | "expired" | "not_found" }>(
-      "select north_age_challenge_complete($1, $2, $3) as r",
-      [handleHash, outcome, reason],
+      "select north_age_challenge_complete($1, $2, $3, $4, $5) as r",
+      [handleHash, outcome, reason, ticketHash, ticketTtlSeconds],
     );
     return rows[0].r;
   },
-  async issueTicket() {
-    // o ticket de cadastro chega na A3.4
-    return false;
+  async issueTicket(handleHash, ticketHash, ticketTtlSeconds) {
+    const { rows } = await getPool().query<{ ok: boolean }>(
+      "select north_age_ticket_issue($1, $2, $3) as ok",
+      [handleHash, ticketHash, ticketTtlSeconds],
+    );
+    return rows[0].ok;
   },
 };

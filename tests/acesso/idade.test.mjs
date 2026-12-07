@@ -4,7 +4,7 @@
 // Cada teste usa um IP próprio (x-forwarded-for) para não somar no limite de tentativas dos outros.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { adminClient } from "../helpers/db.mjs";
 import { APP_URL, assertAppUp } from "../helpers/users.mjs";
 
@@ -68,9 +68,11 @@ test("A3.3 método indisponível, identificador desconhecido e GET não suportad
     challengeId: randomBytes(32).toString("base64url"),
   });
   assert.equal(desc.status, 404);
+  // GET não é atendido pela API: o TanStack devolve a página HTML comum (o mesmo ocorre com
+  // método não suportado em qualquer rota de API); nenhum dado de desafio sai por GET.
   const get = await fetch(`${APP_URL}/api/age-verification/status?challengeId=x`);
-  assert.notEqual(get.status, 200);
-  await get.text();
+  assert.match(get.headers.get("content-type") ?? "", /text\/html/);
+  assert.ok(!(await get.text()).includes('"status"'));
 });
 
 test("A3.3 limite de tentativas por IP na abertura de desafios", async () => {
@@ -82,4 +84,45 @@ test("A3.3 limite de tentativas por IP na abertura de desafios", async () => {
   assert.equal(last.body.code, "TOO_MANY_ATTEMPTS");
   const outro = await call("/api/age-verification/challenge", { method: "test" });
   assert.equal(outro.status, 201);
+});
+
+const sha = (v) => createHash("sha256").update(v).digest("hex");
+async function verifiedTicket(outcome = "VERIFIED") {
+  const from = ip();
+  const c = await call("/api/age-verification/challenge", { method: "test" }, { from });
+  const r = await call(
+    "/api/age-verification/complete",
+    { challengeId: c.body.challengeId, evidence: { testOutcome: outcome } },
+    { from },
+  );
+  return { r, ticket: /north_age_ticket=([^;]+)/.exec(r.setCookie)?.[1] ?? null };
+}
+
+test("A3.4 VERIFIED entrega ticket só em cookie HttpOnly para /api/auth; no banco só o hash", async () => {
+  const { r, ticket } = await verifiedTicket();
+  assert.equal(r.body.ticketIssued, true);
+  assert.match(ticket ?? "", /^[A-Za-z0-9_-]{43}$/);
+  assert.match(r.setCookie, /HttpOnly/);
+  assert.match(r.setCookie, /Path=\/api\/auth/);
+  assert.ok(!JSON.stringify(r.body).includes(ticket));
+  const emClaro = (
+    await admin.query("select count(*)::int n from north_age_tickets where ticket_hash = $1", [
+      ticket,
+    ])
+  ).rows[0].n;
+  const hash = (
+    await admin.query("select count(*)::int n from north_age_tickets where ticket_hash = $1", [
+      sha(ticket),
+    ])
+  ).rows[0].n;
+  assert.equal(emClaro, 0);
+  assert.equal(hash, 1);
+});
+
+test("A3.4 não elegível e inconclusivo não recebem ticket", async () => {
+  for (const outcome of ["NOT_ELIGIBLE", "INCONCLUSIVE"]) {
+    const { r, ticket } = await verifiedTicket(outcome);
+    assert.equal(r.body.status, outcome);
+    assert.equal(ticket, null);
+  }
 });

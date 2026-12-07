@@ -24,9 +24,16 @@ const create = async (h, ttl = 900, method = "test") =>
   (await app.query("select north_age_challenge_create($1, $2, $3) e", [h, method, ttl])).rows[0].e;
 const get = async (h) =>
   (await app.query("select * from north_age_challenge_get($1)", [h])).rows[0];
+// 0012 (A3.4): a conclusão recebe o hash do ticket (só para VERIFIED) e a validade dele
 const complete = async (h, outcome, reason = "test_ok") =>
-  (await app.query("select north_age_challenge_complete($1, $2, $3) r", [h, outcome, reason]))
-    .rows[0].r;
+  (
+    await app.query("select north_age_challenge_complete($1, $2, $3, $4, 600) r", [
+      h,
+      outcome,
+      reason,
+      outcome === "VERIFIED" ? newHash() : null,
+    ])
+  ).rows[0].r;
 
 test("migration 0010 registrada e limpeza diária agendada", async () => {
   const r = await admin.query(
