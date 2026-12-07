@@ -100,7 +100,7 @@ Conta de menor, de responsável ou modo infantil · reconstruir login, cadastro,
 **A3.5 Cadastro exige ticket.** Gancho de criação de usuário do Better Auth (vale para **todos** os caminhos de cadastro): sem ticket válido, nenhuma conta é criada; o ticket é consumido na mesma transação; `adult_verified` ou qualquer campo de idade enviado pelo navegador é ignorado.
 *Aceite (BL §8.1):* cadastro sem ticket, com ticket vencido, usado ou forjado → recusado e nenhuma linha criada; menor confirmado → cadastro e IA bloqueados.
 
-**A3.6 Adaptador do método aprovado** 👤. Implementar o método escolhido na A3.0. Se ele exigir dependência nova ou contrato com terceiro, pedir ao humano e parar.
+**A3.6 Adaptador do método aprovado** 👤. Implementar o método escolhido na A3.0. **Escolhido (DEC-022):** OCR da CIN + comparação facial, sem prova de vida, processamento só em memória; medir limiar e taxas de erro e registrar. Se ele exigir dependência nova ou contrato com terceiro, pedir ao humano e parar.
 
 **A3.7 Telas dos estados.** No `/auth`: verificação antes do cadastro, "em andamento", "não foi possível confirmar" (inconclusivo, com nova tentativa e pedido de revisão), "acesso não disponível" (não elegível) e "expirou". Tom acolhedor da North, sem culpa e sem detalhe técnico.
 

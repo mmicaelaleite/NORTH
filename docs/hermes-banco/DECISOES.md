@@ -337,3 +337,34 @@ M1 e M2 não se excluem: dá para começar com M1 em piloto e trocar ou somar M2
 | C | 30 dias sem uso | 1×/dia | quase nunca entra de novo | exposição maior para conteúdo íntimo |
 
 **Recomendação: A.** Equilibra o cuidado com conteúdo íntimo e a experiência de companhia diária. Pontos para depois, fora da A2: limite máximo absoluto de sessão (ex.: 30 dias mesmo com uso), aviso de "entrou em um novo aparelho" e tela para ver e encerrar sessões.
+
+
+## DEC-022 — Método 18+ escolhido pelo humano: OCR da CIN + comparação facial, sem prova de vida (A3.0)
+
+- **Data:** 07/12/2026 · **Status:** **escolhido pelo humano** ("Faça um software de autenticação com OCR e aprovação por reconhecimento"; "Autorizo"; "prova de vida não é necessária") · **construção autorizada só no ambiente local**; **RASCUNHO — depende de validação jurídica** antes de qualquer uso real · **Tarefas:** A3.0 (decidida), A3.6 (adaptador), A3.10 (prova de que nada fica guardado) · **Relaciona:** DEC-020 (opções), AGENTE regra 8, BL §4.1, §4.3
+
+**Decisão.**
+- Novo método **M5**: a pessoa envia a foto da CIN e uma selfie; o servidor (1) lê o documento por **OCR** para obter a data de nascimento e (2) **compara o rosto** da selfie com a foto do documento. Aprova se a idade calculada for ≥ 18 **e** a comparação facial passar do limiar configurado; senão, `INCONCLUSIVE` ou `NOT_ELIGIBLE` conforme o caso (fluxos da A3.7/A3.8).
+- **Sem prova de vida** (decisão do humano).
+- Implementado como **adaptador** do `AgeVerificationService` (A3.1), na A3.6, **depois** da A3.1–A3.5 (ordem do plano mantida). Ferramentas gratuitas e locais (nenhum envio de imagem a terceiros). Dependência nova → pedido ao humano com o comando exato (AGENTE regra 3).
+- **Exceção à AGENTE regra 8, autorizada pelo humano:** OCR + comparação facial pode aprovar maioridade **neste método**. Todo o resto da regra 8 continua: imagem do documento, selfie, vetores faciais, texto do OCR e data de nascimento são processados **só em memória**, descartados ao fim da requisição e **nunca** gravados em banco, arquivo, log, backup, analytics ou pasta temporária persistente. Fica só o estado mínimo (resultado, código do método, código de motivo). A A3.10 prova isso com valor-sentinela.
+
+**Riscos registrados (para o jurídico e para revisão futura).**
+1. **Sem prova de vida, a selfie pode ser uma foto de outra pessoa** (inclusive a foto do próprio titular do documento). Um menor com a CIN e uma foto de um adulto consegue passar. A prova de vida pode ser acrescentada depois no mesmo adaptador, sem refazer o resto.
+2. **OCR não prova que o documento é autêntico**: documento adulterado ou de terceiro com foto compatível passa. O backlog (BL §4.3) diz que OCR isolado não aprova; aqui ele vem junto da comparação facial, mas a autenticidade continua não verificada.
+3. **Biometria facial é dado pessoal sensível** (LGPD art. 11): exige base legal, RIPD e transparência; o Decreto 12.880/2026 trata de aferição de idade. Entra nos rascunhos da A5.2 (`PERGUNTAS-JURIDICAS.md`) e no inventário da A5.1.
+4. Precisão de OCR e de comparação facial varia com a qualidade da foto: limiar, taxa de falsos positivos/negativos e fila de revisão (A3.8/A4.3) devem ser medidos e registrados na A3.6.
+
+**Consequências.** A3.0 marcada como decidida; a A3.6 passa a ter especificação. Nada disso vai para produção sem o parecer jurídico (fora do escopo deste plano, BL §12).
+
+## DEC-023 — Vigia: Docker só a partir de commit e trava própria
+
+- **Data:** 07/12/2026 · **Status:** aprovada pelo humano ("Corrija") · **Revisa:** DEC-014 · **Arquivos:** `scripts/sync/north-sync.sh`, `.githooks/north-common.sh`, `AGENTS.md`
+
+**Problemas (apontados pelo `northacesso` no Gate A1).** (1) O vigia reconstruía o Docker a partir da pasta, então o app podia subir com código ainda sem commit. (2) A trava `logs/.north-sync.lock` ficava para trás e o vigia só voltava a rodar ~10 min depois. **Causa de (2):** o vigia guardava a trava na variável `lock`, e `north_docker_update` (em `north-common.sh`) usa uma variável global com o mesmo nome; quando havia reconstrução, o `trap` de saída apagava a trava errada.
+
+**Correção.** Variáveis próprias (`sync_lock`, `docker_lock`); trava do vigia considerada abandonada após 5 min. A reconstrução é **adiada** se a pasta tiver alteração sem commit (inclusive arquivo novo fora do `.gitignore`), com um aviso `docker: adiado` por commit no log; a cada minuto o vigia confere se o Docker já está no commit atual (`logs/.docker-built`) e, com a pasta limpa, reconstrói. Reconstrução que falhou não é repetida até um commit novo (`logs/.docker-failed`). O processo da reconstrução não prende mais a saída do vigia.
+
+**Prova.** Repositório de ensaio com remoto local e `docker` simulado: em dia sem marcador → reconstrói; commit com pasta limpa → envia e reconstrói; commit com pasta suja → envia e registra `adiado` uma vez (2 rodadas); pasta limpa → reconstrói; falha → não insiste em 3 rodadas; commit novo → tenta de novo; nenhuma trava sobrando. Não testado no Windows real (só o humano tem): conferir no `logs/north-sync.log` depois do primeiro commit.
+
+**Consequências.** Na primeira rodada depois desta mudança o Docker é reconstruído uma vez (ainda não existe `logs/.docker-built`). Um arquivo solto fora do `.gitignore` na pasta segura a reconstrução até ser commitado ou apagado (o log avisa).

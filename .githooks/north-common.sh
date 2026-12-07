@@ -41,11 +41,18 @@ north_docker_update() {
     return 0
   fi
   mkdir -p "$root/logs"
-  lock="$root/logs/.docker.lock"
+  # Só reconstrói a partir de um commit: com alteração sem commit na pasta (ex.: o agente
+  # no meio de uma tarefa), adia. O vigia tenta de novo a cada minuto e reconstrói
+  # assim que a pasta estiver limpa (ver north_docker_catch_up).
+  if north_tree_dirty; then
+    north_docker_defer_log
+    return 0
+  fi
+  docker_lock="$root/logs/.docker.lock"
   pending="$root/logs/.docker.pending"
-  if ! mkdir "$lock" 2>/dev/null; then
-    if [ -n "$(find "$lock" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then
-      rmdir "$lock" 2>/dev/null; mkdir "$lock" 2>/dev/null || { : > "$pending"; return 0; }
+  if ! mkdir "$docker_lock" 2>/dev/null; then
+    if [ -n "$(find "$docker_lock" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then
+      rmdir "$docker_lock" 2>/dev/null; mkdir "$docker_lock" 2>/dev/null || { : > "$pending"; return 0; }
     else
       : > "$pending"
       north_log "docker: já há uma atualização em andamento; esta versão entra logo depois"
@@ -56,17 +63,48 @@ north_docker_update() {
     cd "$root" || exit 0
     while :; do
       rm -f "$pending"
+      if north_tree_dirty; then
+        north_docker_defer_log
+        break
+      fi
+      full=$(git rev-parse HEAD)
       sha=$(git rev-parse --short HEAD)
       north_log "docker: atualizando para $sha"
       if docker compose up -d --build --remove-orphans >> "$root/logs/north-docker.log" 2>&1; then
+        echo "$full" > "$root/logs/.docker-built"
+        rm -f "$root/logs/.docker-failed"
         north_log "docker: atualizado para $sha"
       else
+        echo "$full" > "$root/logs/.docker-failed"
         north_log "docker: FALHOU ao atualizar para $sha (veja logs/north-docker.log)"
       fi
       [ -f "$pending" ] || break
     done
-    rmdir "$lock" 2>/dev/null
-  ) &
+    rmdir "$docker_lock" 2>/dev/null
+  ) </dev/null >/dev/null 2>&1 &
+}
+
+# 0 = a pasta tem alteração sem commit (inclusive arquivo novo fora do .gitignore).
+north_tree_dirty() { [ -n "$(git status --porcelain 2>/dev/null)" ]; }
+
+# Registra o adiamento uma vez por commit (sem encher o log a cada minuto).
+north_docker_defer_log() {
+  root=$(north_root)
+  head=$(git rev-parse HEAD)
+  [ "$(cat "$root/logs/.docker-deferred" 2>/dev/null)" = "$head" ] && return 0
+  echo "$head" > "$root/logs/.docker-deferred"
+  north_log "docker: adiado ($(git rev-parse --short HEAD)): há alterações sem commit na pasta; atualiza quando a pasta estiver limpa"
+}
+
+# Reconstrói se o Docker ainda não está no commit atual (ex.: foi adiado) e a pasta está limpa.
+# Não insiste num commit cuja reconstrução já falhou (espera um commit novo).
+north_docker_catch_up() {
+  root=$(north_root)
+  head=$(git rev-parse HEAD)
+  [ "$(cat "$root/logs/.docker-built" 2>/dev/null)" = "$head" ] && return 0
+  [ "$(cat "$root/logs/.docker-failed" 2>/dev/null)" = "$head" ] && return 0
+  north_tree_dirty && return 0
+  north_docker_update
 }
 
 # Envia o branch main para o GitHub (sem pedir senha no terminal).

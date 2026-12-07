@@ -236,7 +236,7 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     5. Confirmar o teste ponta a ponta do modo produção (`NORTH_ENV=production`) na A6.2, com o humano subindo o app nesse modo.
 
 ## A3 — Motor de verificação 18+
-- [ ] 🛑 **A3.0** Método de aferição — decidido pelo humano em: — (opções entregues no Gate A1 como DEC-020, 07/12/2026)
+- [x] 🛑 **A3.0** Método de aferição — decidido pelo humano em: 07/12/2026 → **DEC-022** (OCR da CIN + comparação facial, sem prova de vida; só local, RASCUNHO até o parecer jurídico). Opções entregues no Gate A1 como DEC-020. Registrado pelo Hermes (perfil default), commit no `git log` ("DEC-022/DEC-023").
 - [ ] **A3.1** `AgeVerificationService`
 - [ ] **A3.2** Desafio temporário
 - [ ] **A3.3** Endpoints
