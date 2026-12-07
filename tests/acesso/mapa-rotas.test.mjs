@@ -1,4 +1,4 @@
-// A0.2 — Toda rota de src/routes/ precisa estar classificada em docs/hermes-acesso/MAPA-ROTAS.md.
+// A0.2 e A0.3 — Toda rota de src/routes/ precisa estar classificada em docs/hermes-acesso/MAPA-ROTAS.md.
 // Roda com: node --test tests/acesso/mapa-rotas.test.mjs
 // Não acessa rede nem banco: só lê arquivos do repositório.
 import assert from "node:assert/strict";
@@ -66,4 +66,35 @@ test("toda rota de src/routes/ (arquivos e routeTree.gen.ts) está classificada 
 test("a casca __root.tsx também está no mapa", () => {
   const mapa = readFileSync(MAPA, "utf8");
   assert.match(mapa, /`src\/routes\/__root\.tsx`.*\*\*pública\*\*/);
+});
+
+// A0.3 — A matriz de testes de acesso tem as 7 colunas de estado e cobre as rotas de API que existem.
+function matriz(mapa) {
+  const inicio = mapa.indexOf("## Matriz principal");
+  assert.ok(inicio >= 0, "seção 'Matriz principal' não encontrada");
+  const fim = mapa.indexOf("\n## ", inicio + 5);
+  return mapa.slice(inicio, fim < 0 ? undefined : fim).split("\n").filter((l) => l.startsWith("|"));
+}
+
+const ESTADOS = ["V", "S18", "SUS", "OK", "B→A", "ADM", "ADM+MFA"];
+const celulas = (linha) => linha.split("|").slice(1, -1).map((c) => c.trim());
+
+test("matriz A0.3: cabeçalho com os 7 estados e nenhuma célula vazia", () => {
+  const linhas = matriz(readFileSync(MAPA, "utf8"));
+  const cab = celulas(linhas[0]);
+  assert.deepEqual(cab.slice(2, 9), ESTADOS);
+  const dados = linhas.slice(2);
+  assert.ok(dados.length >= 25, `esperava ao menos 25 linhas na matriz, achei ${dados.length}`);
+  for (const linha of dados) {
+    const c = celulas(linha);
+    assert.equal(c.length, cab.length, `linha com número errado de colunas: ${c[0]}`);
+    assert.ok(c.every((x) => x.length > 0), `célula vazia na linha ${c[0]}`);
+  }
+});
+
+test("matriz A0.3: toda rota de API existente tem linha na matriz", () => {
+  const texto = matriz(readFileSync(MAPA, "utf8")).join("\n");
+  const apis = [...new Set(routesFromFiles().filter((u) => u.startsWith("/api/")))];
+  const faltando = apis.filter((u) => !texto.includes(u.replace(/\/\*$/, "/")));
+  assert.deepEqual(faltando, [], `rotas de API fora da matriz: ${faltando.join(", ")}`);
 });

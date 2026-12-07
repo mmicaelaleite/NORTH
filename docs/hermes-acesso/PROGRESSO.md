@@ -37,9 +37,33 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Conferência automática nova: `tests/acesso/mapa-rotas.test.mjs` (lê `src/routes/` e `src/routeTree.gen.ts` e exige uma linha com classe no mapa para cada rota).
       Prova de que pega falha: antes do mapa existir → 1/3 (ENOENT); com uma cópia do mapa sem a linha da voz (`MAPA_ROTAS_FILE=…`) → falha `rotas sem classificação no mapa: /api/voice-config`; com o mapa → **3/3**.
     - Regressão: `npm test` → 21/21; `tsc --noEmit` → exit 0; `git-ready-check` → OK. Código do app não mudou (só documento e um teste em `tests/`), então o e2e não foi repetido: vale o 21/21 da A0.1.
-    Commit: ver o hash registrado na A0.3 · arquivos: `docs/hermes-acesso/MAPA-ROTAS.md`, `tests/acesso/mapa-rotas.test.mjs` (novos); `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md` (alterados). Arquivos compartilhados com o `northdb`: nenhum.
-- [ ] **A0.3** Matriz de testes de acesso
+    Commit: `d02b3f8` · arquivos: `docs/hermes-acesso/MAPA-ROTAS.md`, `tests/acesso/mapa-rotas.test.mjs` (novos); `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md` (alterados). Arquivos compartilhados com o `northdb`: nenhum.
+- [x] **A0.3** Matriz de testes de acesso
+  Evidência (07/12/2026): seção "Matriz de testes de acesso (A0.3)" no `docs/hermes-acesso/MAPA-ROTAS.md`:
+    - **Matriz principal**: 31 linhas (todas as rotas de página e de API de hoje, os grupos do Better Auth e as rotas previstas: conta, exclusão, 18+, admin, fila de revisão, `/admin`, rotas futuras do `northdb`) × os 7 estados (V, S18, SUS, OK, B→A, ADM, ADM+MFA), com o resultado esperado em cada célula (código HTTP, se a IA é chamada, se grava) e uma coluna "Hoje (07/12)" com o comportamento medido.
+    - **Banco direto** (linhas 32–36: RLS sem contexto, B→A, campos protegidos, tabela de desafios, valor-sentinela); **estados extras** (`locked`, `deletion_requested`, e-mail não confirmado em produção, os outros estados do 18+, papel `support`, excesso de tentativas); **origem de cada célula** (tarefa que entrega e tarefa que prova) para virar o roteiro da A6.1.
+    - Pontos que a matriz deixa para decisão em tarefa futura (marcados nas células): login de conta suspensa abre sessão ou não (linha 15, A2.5); papel exato da fila de revisão (linha 29, A4.3).
+    - Teste ampliado: `tests/acesso/mapa-rotas.test.mjs` ganhou 2 verificações (cabeçalho com os 7 estados e nenhuma célula vazia; toda rota de API existente tem linha na matriz).
+      Prova de que pega falha: com o teste novo e o mapa ainda sem a matriz → 3/5 (as 2 novas falharam); com a matriz → **5/5**.
+    - Regressão: `npm test` → 21/21; `tsc --noEmit` → exit 0; `git-ready-check` → OK. Código do app não mudou; e2e não repetido (vale o 21/21 da A0.1).
+    Commit: ver a seção do Gate A0 · arquivos: `docs/hermes-acesso/MAPA-ROTAS.md`, `tests/acesso/mapa-rotas.test.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md` (alterados). Arquivos compartilhados com o `northdb`: nenhum.
 - [ ] 🛑 **Gate A0** — aprovado pelo humano em: —
+  Entregue ao humano em 07/12/2026. Decisões pedidas (detalhe e motivos no `MAPA-ROTAS.md`):
+    1. Classificação das rotas, incluindo a classe nova **conta** (rotas de sessão do Better Auth que funcionam em qualquer estado da conta). Recomendação: aprovar.
+    2. `/api/voice-config`: **privada** (recomendação) ou pública.
+    3. `/`: conversa na mesma URL, aparecendo só para quem pode (recomendação), ou rota nova `/conversa`.
+    4. Como os testes conversam com a IA entre a A2.4 (guarda exige 18+ `VERIFIED`) e a A3.5 (primeira forma de obter o 18+): ver "Dúvidas para o Gate A0" abaixo.
+  Depois da aprovação: registrar a decisão em `docs/hermes-banco/DECISOES.md` (DEC-019) e marcar o Gate.
+
+### Dúvidas para o Gate A0 (encontradas na leitura do plano)
+- **Janela A2.4 → A3.5.** A guarda central (A2.4) exige 18+ `VERIFIED`, mas a primeira forma de chegar a `VERIFIED` (adaptador de teste + ticket) só existe na A3.1–A3.5. Entre as duas, nenhuma conta conversa com a IA: o e2e e os testes de conversa quebrariam, e o humano não conseguiria usar a North localmente. Opções: (a) nos testes da A2, marcar `VERIFIED` pela mesma função de servidor que a A3 vai usar, chamada pela conexão de teste, e trocar isso pelo ticket na A3.5 (DEC-016 já manda converter os testes na A3.5); (b) na A2.4, ligar a checagem do 18+ só na A3.5 (a guarda nasce com sessão + conta ativa + papel); (c) trazer A3.1–A3.5 para antes da A2.4. Recomendação: **(b)**, porque não cria atalho no banco e não muda a ordem do plano; a matriz já diz qual célula passa a valer em cada tarefa.
+- **Classe "conta".** O plano só tem pública/privada/administrativa; sem a classe "conta", uma pessoa suspensa não conseguiria sair nem trocar a senha.
+- **`"user".name` x `display_name`.** O Better Auth deixa o navegador mudar `"user".name` (`update-user`). Quando a A2.1 levar o nome para `north_profiles.display_name`, os dois podem divergir. Decidir na A2.1 qual é a fonte (recomendação: `display_name`, e o `name` do Better Auth só espelha).
+- **Estados do 18+ na conta.** Com a DEC-016, toda conta nasce `VERIFIED`; `PENDING`, `INCONCLUSIVE` e `NOT_ELIGIBLE` acontecem antes de existir conta (no desafio da A3.2). Na A2.2 o campo da conta só precisa, na prática, de `VERIFIED`, `EXPIRED` e `REVOKED`; manter os 7 valores (como o plano pede) não atrapalha, só registro.
+- **Hash do commit no PROGRESSO.** O AGENTE §3.1 aceita deixar o `PROGRESSO.md` sem commit, mas o vigia (DEC-014) não envia nada enquanto houver alteração sem commit. Por isso registro o hash da última tarefa num commit pequeno de documentação, para não travar o envio nem a reconstrução do Docker.
+- **Testes de `tests/acesso/` fora do `npm test`.** O `npm test` só roda `src/**/*.test.ts`. Proposta: criar o script `test:acesso` na A1.1 (ou na A6.1), sem mudar os scripts que já existem.
+- **e2e imprime texto da IA** (regra 5): ajustar na A1.6, que já mexe nesse arquivo.
+- **`PLANO.md`, "Ponto de partida"**, ainda diz que o Gate F0 não foi aprovado; está superado pela DEC-018 e pelo `aa2b1e9`. Não editei o plano.
 
 ## A1 — Fechar o acesso anônimo à IA
 - [ ] **A1.1** Testes primeiro

@@ -93,3 +93,95 @@ A classe **conta** é um detalhamento meu: o plano fala em pública/privada/admi
 3. A extração de lembranças é uma 2ª chamada à IA dentro do mesmo pedido; ela também fica atrás da guarda, porque só acontece depois da resposta.
 4. O e2e imprime no terminal o texto da resposta da IA e da lembrança extraída (dados sintéticos de teste). Proposta: na A1.6, imprimir só o tamanho, como a regra 5 pede para logs.
 5. O Whisper do navegador baixa o modelo do Hugging Face (`@huggingface/transformers`, no navegador). Não é rota nossa e o áudio não sai do aparelho; fica como nota para o inventário (A5.1/F2.1).
+
+---
+
+# Matriz de testes de acesso (A0.3)
+
+> Roteiro da suíte de invasão da A6.1: **cada célula vira uma chamada direta ao endpoint**, sem passar pela tela (AGENTE regra 7). Base: BL §8.1 e §8.2.
+> Resultado esperado **depois** do plano completo. A última coluna mostra o que acontece **hoje** (medido em 07/12 na A0.1/A0.2, ou "não existe").
+
+**Legenda.** `401` sem sessão válida · `403` sessão válida sem direito · `404` recurso de outra conta (não revela que existe) · `200` permitido · **IA ✗** `generateWithAI()` não é chamado · **∅** nada é gravado · "própria" = só dados da própria conta.
+Toda resposta de recusa é curta, sem dizer o motivo técnico (regra 11), e nunca traz dado de usuário.
+
+**Estados (colunas).**
+- **V** visitante: sem cookie, ou cookie inválido/vencido.
+- **S18** sessão válida, conta `active`, mas 18+ diferente de `VERIFIED`. Pela DEC-016 toda conta nasce com ticket 18+; este estado aparece quando o 18+ vence ou é revogado, ou se alguém achar um caminho de cadastro sem ticket (é exatamente o que o teste precisa pegar).
+- **SUS** conta `suspended` (o mesmo vale para `locked`; ver a tabela de estados extras). Se a sessão já foi revogada na suspensão (A2.5), o esperado é 401; se a sessão ainda existir, 403. Nunca 200 em rota privada.
+- **OK** conta `active` + 18+ `VERIFIED` + papel `user`.
+- **B→A** usuária B (no estado OK) tentando ler ou mexer em algo da usuária A.
+- **ADM** papel `admin`, conta OK, sessão **sem** segundo fator.
+- **ADM+MFA** papel `admin`, conta OK, sessão **com** segundo fator.
+
+## Matriz principal
+
+| # | Chamada | V | S18 | SUS | OK | B→A | ADM | ADM+MFA | Hoje (07/12) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | `POST /api/chat` (texto) | 401 · IA ✗ · ∅ | 403 · IA ✗ · ∅ | 401/403 · IA ✗ · ∅ | 200 · IA ✓ · grava na própria conta | B conversa só com o próprio contexto; nunca recebe nem grava nada de A | 200 como usuário (própria) | 200 como usuário (própria) | **V: 200 e a IA responde** (falha P0); OK: 200 |
+| 2 | `POST /api/chat` com `voice: true` | igual à #1 | igual | igual | 200 · IA ✓ · resposta curta de voz | igual à #1 | igual à #1 | igual à #1 | V: 200 (mesma falha) |
+| 3 | `POST /api/chat` com `history` forjado no corpo | 401 · IA ✗ | 403 · IA ✗ | 401/403 · IA ✗ | 200; o `history` do corpo é **ignorado** (contexto só do banco) | B não consegue injetar histórico de A | ignorado | ignorado | V: o `history` do corpo **é usado**; OK: ignorado (e2e) |
+| 4 | `POST /api/chat` com corpo inválido | 401 (a sessão vem antes do corpo) | 403 | 401/403 | 400 | — | 400 | 400 | V: 400 (o corpo vem antes) |
+| 5 | `GET /api/chat` (método errado) | 404/405 ou casca sem dado · IA ✗ | idem | idem | idem | — | idem | idem | 200 com a casca HTML · IA ✗ |
+| 6 | `GET /api/history` | 401 | 403 | 401/403 | 200 · própria | só as mensagens de B (0 de A, mesmo tentando parâmetros) | 200 · própria | 200 · própria | V: **200** `{"account":null,"messages":[]}`; B→A: 0 de A (fixtures + e2e) |
+| 7 | `GET /api/voice-config` (se o Gate aprovar **privada**) | 401 | 403 | 401/403 | 200 `{opening}` | — (sem dado de usuário) | 200 | 200 | V: 200 |
+| 8 | `GET /api/auth-options` | 200 | 200 | 200 | 200 | — | 200 | 200 | 200 `{"google":false}` |
+| 9 | Página `/` | 200: apresentação + faixa CVV/SAMU; **sem** caixa de conversa, **sem** anel de voz; **nenhuma** chamada a `/api/chat` ou `/api/history` sai do navegador | 200: apresentação + aviso acolhedor do estado do 18+ (A3.7), sem conversa | 200: apresentação + aviso acolhedor, sem conversa | conversa e voz | — | conversa | conversa | V vê a caixa e o anel e conversa |
+| 10 | Página `/auth` | 200 | redireciona para `/` (que mostra o aviso) | idem | redireciona para `/` | — | idem | idem | 200; com sessão vai para `/` |
+| 11 | `GET /sitemap.xml` | 200, só rotas públicas | idem | idem | idem | — | idem | idem | 200, só `/` |
+| 12 | `POST /api/auth/sign-up/email` **sem** ticket 18+ | recusado · nenhuma linha em `"user"`/`account`/`session` | — | — | — | — | — | — | **200 e cria a conta** (sem 18+) |
+| 13 | `sign-up` com ticket vencido, já usado, alterado ou forjado | recusado · nenhuma linha criada | — | — | — | ticket emitido para o desafio de A não serve para B | — | — | não existe |
+| 14 | `sign-up` com ticket válido + `adult_verified`/`age_status`/`role`/`account_status` no corpo | conta criada; campos do corpo **ignorados** (estado vem só do servidor) | — | — | — | — | — | — | não existe |
+| 15 | `POST /api/auth/sign-in/email` (senha certa) | 200 (abre sessão) | 200, mas as rotas privadas seguem 403 | 403 ou 200 com rotas privadas 403 (escolha na A2.5) | 200 | senha de A não abre sessão de B (401) | 200 | 200 + pede o 2º fator | 200 |
+| 16 | `sign-in` senha errada / e-mail inexistente | 401, **mesma** resposta nos dois casos; excesso → 429 | — | — | — | — | — | — | 401 |
+| 17 | `request-password-reset` / `reset-password` | 200 igual para e-mail existente ou não; link expira e é de uso único; troca a senha → derruba as outras sessões | — | — | — | link de A não troca a senha de B | — | — | 200; sessões derrubadas (e2e) |
+| 18 | `GET /api/auth/get-session` | 200 `null` | 200 (sessão própria, sem estado de acesso) | 200 ou 401 se revogada | 200 | só a própria | 200 | 200 | 200 `null` |
+| 19 | `sign-out`, `list-sessions`, `revoke-session(s)`, `revoke-other-sessions`, `change-password` (classe **conta**) | 401 | 200 · própria | 200 · própria (se a sessão ainda existir) | 200 · própria | B não lista nem revoga sessão de A (o token de A na `revoke-session` de B não derruba A) | 200 · própria | 200 · própria | `list-sessions` V: 401 |
+| 20 | `POST /api/auth/update-user` tentando `age_status`/`account_status`/`role`/`adult_verified` | 401 | nada de acesso muda | nada muda | nada muda (só `name`/`image`) | não alcança A | nada muda | nada muda | campos de acesso ainda não existem |
+| 21 | `POST /api/auth/delete-user` e `change-email` | 401 | recusado (desligado) | recusado | recusado | recusado | recusado | recusado | V: 401; desligados na configuração |
+| 22 | Google `sign-in/social` e `callback/:id` (enquanto não liberado na A3) | recusado; botão não aparece | idem | idem | idem | — | idem | idem | Google desligado |
+| 23 | `GET /api/account/me` (A2.9) | 401 | 200 · própria, mostra o estado do 18+ | 200 · própria, mostra o estado (ou 401 se revogada) | 200 · própria | só a própria | 200 · própria | 200 · própria | não existe |
+| 24 | `POST /api/account/deletion` (A5.4) | 401 | 200 · marca `deletion_requested` + revoga sessões · nenhum `DELETE` | idem | idem | B não pede exclusão de A (o id vem só da sessão) | idem (própria) | idem (própria) | não existe |
+| 25 | `POST /api/age-verification/challenge` / `complete` (A3.3) | 200 com limite; nenhum documento guardado; adaptador de teste recusado em `NORTH_ENV=production` | — | — | — | — | — | — | não existe |
+| 26 | `GET /api/age-verification/status` | só o próprio desafio | — | — | — | o desafio de A consultado por B → 404 | — | — | não existe |
+| 27 | `/api/admin/users/*` (A4.2) | 401 | 403 | 403 | 403 | 403 | **403** | 200; nunca devolve mensagem, memória ou conversa | não existe |
+| 28 | Ação administrativa crítica sem confirmação explícita no pedido | 401 | 403 | 403 | 403 | 403 | 403 | 400 (pede confirmação) e não executa nada | não existe |
+| 29 | Fila de revisão 18+ (A3.8/A4.3) | 401 | 403 | 403 | 403 | 403 | 403 | 200 (papel exato na A4.3) | não existe |
+| 30 | Página `/admin` (A4.5) | vai para `/auth` | não aparece; API 403 | idem | idem | idem | não aparece / pede o 2º fator | 200 | não existe |
+| 31 | Rotas novas do `northdb` com dado de usuário (F1.7, F2.x) | 401 | 403 | 401/403 | 200 · própria | 404 para recurso de A pelo id | 200 · própria | 200 · própria | não existem |
+
+## Banco direto (papel `north_app`, com RLS)
+
+| # | Situação | Esperado | Hoje |
+|---|---|---|---|
+| 32 | Sem `app.user_id` (sem contexto) | 0 linhas em qualquer tabela de usuário; insert recusado | 0 linhas (e2e, fixtures) |
+| 33 | Contexto de B lendo, alterando ou apagando linhas de A | 0 linhas lidas; update/delete afetam 0; insert em nome de A recusado | ok (e2e, fixtures) |
+| 34 | `north_app` tentando mudar `account_status`, `age_status` ou papel, mesmo da própria conta | recusado (só funções do servidor mudam; A2.2/A2.3) | campos ainda não existem |
+| 35 | `north_app` lendo a tabela de desafios 18+ direto | recusado (só funções `security definer` mínimas; A3.2) | não existe |
+| 36 | Valor-sentinela passado pela verificação 18+ | não aparece em nenhuma tabela, em `logs/`, `data/` nem na saída dos containers (A3.10) | não existe |
+
+## Estados extras (mesmo comportamento de uma coluna acima)
+
+| Estado | Tratado como | Detalhe |
+|---|---|---|
+| `locked` | SUS | Desbloqueio só pelo painel (A4.2) ou pelo fluxo que a A2.7 definir. |
+| `deletion_requested` | SUS, com sessões já revogadas → 401 | Só a exclusão pelo orquestrador F2.5 apaga dados. |
+| e-mail não confirmado com `NORTH_ENV=production` (DEC-015/017) | S18 (403 nas privadas) | Rotas da classe **conta** continuam funcionando, inclusive reenviar a confirmação. |
+| 18+ `NOT_STARTED`, `PENDING`, `INCONCLUSIVE`, `EXPIRED` | S18 | `INCONCLUSIVE` oferece nova tentativa e revisão (A3.7/A3.8). |
+| 18+ `NOT_ELIGIBLE` (menor confirmado) | S18, e cadastro bloqueado | Sem conta nova a partir do mesmo desafio (BL §8.1). |
+| 18+ `REVOKED` | SUS (sessões revogadas → 401 na chamada seguinte) | A3.9. |
+| papel `support` | OK nas rotas privadas; 403 nas administrativas | Nunca lê mensagens, memórias ou dado sensível, nem pela API nem pelo banco (A4.6). Acesso à fila de revisão só se a A4.3 decidir. |
+| excesso de tentativas | — | 429 com a mesma mensagem para qualquer conta (A2.7). |
+
+## De onde vem cada célula (para a A6.1)
+
+| Grupo | Linhas | Tarefa que entrega a regra | Tarefa que prova |
+|---|---|---|---|
+| Visitante sem IA | 1–7, 9 | A1.1–A1.6 | A1.1 (unitário com espião no `generateWithAI`), A1.6 (e2e invertido), A6.1 |
+| Conta e 18+ | 1–7, 15, 18, 23, 31 nas colunas S18/SUS | A2.2, A2.4, A2.5, A3.9 | A2.4, A2.5, A3.9, A6.1 |
+| Cadastro com ticket | 12–14, 22, 25, 26 | A3.2–A3.5, A3.11, A2.8 | A3.4, A3.5, A3.11, A6.1 |
+| Sessão e senha | 15–19 | Better Auth (já existe), A2.5, A2.7 | A2.7, A6.1 |
+| Campos protegidos | 14, 20, 34 | A2.2, A2.3, A3.5 | A2.2, A6.1 |
+| Exclusão | 21, 24 | A5.4 (+ F2.5 do `northdb`) | A5.4, A6.1 |
+| Administração | 27–30, `support` | A2.3, A4.1–A4.6 | A2.3, A4.6, A6.1 |
+| Isolamento entre contas | coluna B→A, 32–33 | já existe (RLS + `withUser`) | fixtures, e2e, A6.1 |
+| Nada guardado | 36 | A3.1–A3.6 | A3.10 |
