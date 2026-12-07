@@ -368,8 +368,12 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - **Arquivos:** procurado em claro e em base64 em todos os arquivos de `logs/` e `data/` (inclui os ~13 mil arquivos de `data/datasets`) → **nenhum**. Controle positivo: a busca acha texto conhecido em `logs/north-sync.log`.
     - Também conferido: o OCR não gravou cache em disco (`cacheMethod: "none"`; nenhum `por.traineddata` fora de `data/models` gerado pelo app).
     - **Falta (🧪, só o humano):** a saída dos containers. No PowerShell, na pasta do projeto, **depois** de rodar o teste: `docker compose logs --no-color | Select-String -SimpleMatch "NORTHSENTINELA"` — o esperado é **não aparecer nenhuma linha**.
-    Arquivos: `tests/acesso/sentinela.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A3.11.
-- [ ] **A3.11** Google sob a mesma regra
+    Arquivos: `tests/acesso/sentinela.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `caafde9`.
+- [x] **A3.11** Google sob a mesma regra
+  Evidência (07/12/2026) — **sem mudança de código no app**: os ganchos da A3.5 (`databaseHooks.user.create`) já valem para todo cadastro do Better Auth, inclusive o primeiro login social. O Google **continua desligado** (`GOOGLE_LOGIN_RELEASED = false`, A2.8); religar é decisão do humano.
+    - `tests/acesso/google-18.test.mjs` (novo): monta no próprio processo um Better Auth com **os mesmos ganchos do app** (`auth.options.databaseHooks`) e um provedor Google de teste (token aceito sem rede), no banco local; o ticket vem da verificação 18+ do app. **5/5**: primeiro login pelo Google **sem ticket** → recusado, nenhuma conta; **ticket forjado** → recusado, nenhuma conta; **ticket válido** → conta criada com `VERIFIED`/`signup_ticket` e vínculo `google`; o mesmo ticket de novo → recusado; **controle**: o mesmo teste **sem** os ganchos da North cria a conta sem ticket e sem 18+ (o teste enxerga a falha — é a "fase vermelha" possível aqui, já que a regra veio pronta da A3.5).
+    - Regressão encontrada e corrigida: `tests/acesso/google.test.mjs` (A2.8) esperava `/api/auth-options` = `{google:false}` exatamente; desde a A3.7 a resposta tem também `ageMethods`. Primeira rodada **2/3**; o teste passou a conferir só `google: false` → **3/3**.
+    Arquivos: `tests/acesso/google-18.test.mjs` (novo), `tests/acesso/google.test.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado no relatório do Gate A3.
 - [ ] 🛑 **Gate A3** — aprovado pelo humano em: —
 
 ## A4 — Painel administrativo mínimo

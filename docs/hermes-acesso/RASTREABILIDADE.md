@@ -20,7 +20,7 @@
 | §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra (Gate F0 aprovado em 06/12, `aa2b1e9`; DEC-018 tirou a pergunta do Gate A0) | A0.1 `3456038` |
 | §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | A2.7 `532e525` (testes) |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | A2.6 `60f5c32` |
-| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb` |
+| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb`; A3.11 (mesmo gancho da A3.5 no 1º login social, 5/5; Google segue desligado) |
 | §2.2 | Sessão: expiração, revogação, dispositivos | A2.5, A2.10 (DEC-024) | A2.5 `fe52d30`; A2.10 `3c328ca` + `e92a063`; tela de dispositivos fora do plano (DEC-021) |
 | §2.2 | Limite de tentativas para produção | A2.7, A2.13 (DEC-024: por aparelho) | A2.7 `532e525` (por IP); A2.13 `37b489b` (por aparelho) |
 | §2.2 | Campo `display_name` próprio | A2.1 | A2.1 `f2a6218` |

@@ -19,7 +19,8 @@ const contar = async () =>
 test("a tela de login é informada de que o Google está desligado", async () => {
   const r = await browser().request("/api/auth-options");
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { google: false });
+  // desde a A3.7 a resposta também lista os métodos 18+ (ageMethods)
+  assert.equal((await r.json()).google, false);
 });
 
 test("login pelo Google é recusado e não cria conta nem sessão", async () => {
