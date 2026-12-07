@@ -46,7 +46,7 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Teste ampliado: `tests/acesso/mapa-rotas.test.mjs` ganhou 2 verificações (cabeçalho com os 7 estados e nenhuma célula vazia; toda rota de API existente tem linha na matriz).
       Prova de que pega falha: com o teste novo e o mapa ainda sem a matriz → 3/5 (as 2 novas falharam); com a matriz → **5/5**.
     - Regressão: `npm test` → 21/21; `tsc --noEmit` → exit 0; `git-ready-check` → OK. Código do app não mudou; e2e não repetido (vale o 21/21 da A0.1).
-    Commit: ver a seção do Gate A0 · arquivos: `docs/hermes-acesso/MAPA-ROTAS.md`, `tests/acesso/mapa-rotas.test.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md` (alterados). Arquivos compartilhados com o `northdb`: nenhum.
+    Commit: `1071754` · arquivos: `docs/hermes-acesso/MAPA-ROTAS.md`, `tests/acesso/mapa-rotas.test.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md` (alterados). Arquivos compartilhados com o `northdb`: nenhum.
 - [ ] 🛑 **Gate A0** — aprovado pelo humano em: —
   Entregue ao humano em 07/12/2026. Decisões pedidas (detalhe e motivos no `MAPA-ROTAS.md`):
     1. Classificação das rotas, incluindo a classe nova **conta** (rotas de sessão do Better Auth que funcionam em qualquer estado da conta). Recomendação: aprovar.

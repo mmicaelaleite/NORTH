@@ -34,7 +34,7 @@
 | §3 | Fluxo 18+ no `/auth` | A3.7 | |
 | §3 | Separar `/` público da área da IA | A1.4 | |
 | §3.1 | Inverter o e2e do visitante | A1.6 | |
-| §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A0.3 (matriz = roteiro), A2.4, A6.1 | A0.3 (matriz; hash no PROGRESSO) |
+| §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A0.3 (matriz = roteiro), A2.4, A6.1 | A0.3 `1071754` (matriz) |
 | §3.2 | A interface não é a única barreira | AGENTE regra 7, A6.1 | |
 | §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | |
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
@@ -62,8 +62,8 @@
 | §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | |
 | §7 | Inventário, bases legais, transparência, consentimentos, direitos, sensíveis, minimização, retenção, logs, incidentes, RIPD, transferência | A5.1, A5.2, A5.3, A5.4; consentimentos e exportação/correção: F2 do `northdb` | |
 | §7.1 | Referências legais e pontos jurídicos | A5.2 (`PERGUNTAS-JURIDICAS.md`) | |
-| §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 (matriz; hash no PROGRESSO) |
-| §8.2 | Testes de IA e isolamento | A0.3 (matriz), A1.1, A1.6, A2.4, A6.1 | A0.3 (matriz; hash no PROGRESSO) |
+| §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz) |
+| §8.2 | Testes de IA e isolamento | A0.3 (matriz), A1.1, A1.6, A2.4, A6.1 | A0.3 `1071754` (matriz) |
 | §8.3 | Evidências de conclusão | A3.10, A6.1, A6.2, A6.3; Docker/worker/Gate F0 e backup: `northdb` | |
 | §9 | Fases F0–F17 | Fora: `northdb` (só a F1.1, se A2.0 = a) | — |
 | §10 | Ordem de execução (passos 0–5) | A0 → A1 → A2 → A3 → A4 → A5 → A6 (A2 antes de A3: ver PLANO, cabeçalho); passo 0 = A0.1 | passo 0: A0.1 `3456038` |
