@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, isAPIError } from "better-auth/api";
 
 import { normalizeDisplayName } from "@/lib/display-name";
 
@@ -116,6 +116,19 @@ export const auth = betterAuth({
   },
 });
 
+/**
+ * Lê a sessão no Better Auth. Recusa do próprio Better Auth (ex.: sessão que passou do limite e
+ * não pôde ser renovada, A2.10) vira "sem sessão" (401), nunca erro sem tratamento.
+ */
+async function readSession(request: Request) {
+  try {
+    return await auth.api.getSession({ headers: request.headers });
+  } catch (error) {
+    if (isAPIError(error)) return null;
+    throw error;
+  }
+}
+
 /** Conta da sessão atual (validada no servidor), com o e-mail confirmado ou não; null sem sessão. */
 export async function sessionAccount(request: Request): Promise<{
   id: string;
@@ -123,7 +136,7 @@ export async function sessionAccount(request: Request): Promise<{
   name: string;
   emailVerified: boolean;
 } | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await readSession(request);
   if (!session?.user) return null;
   // A2.10: sessão com mais de 30 dias desde o login não vale, mesmo que ainda não tenha vencido.
   if (!sessionWithinMaxAge(new Date(session.session.createdAt))) return null;
@@ -139,7 +152,7 @@ export async function sessionAccount(request: Request): Promise<{
 export async function sessionUser(
   request: Request,
 ): Promise<{ id: string; email: string; name: string } | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session?.user) return null;
+  const session = await readSession(request);
+  if (!session?.user || !sessionWithinMaxAge(new Date(session.session.createdAt))) return null;
   return { id: session.user.id, email: session.user.email, name: session.user.name };
 }
