@@ -261,3 +261,59 @@
 5. **Propostas menores aprovadas:** script `test:acesso` no `package.json` na A1.1 (os testes de `tests/acesso/` ficam fora do `npm test`); o e2e deixa de imprimir texto da IA e de lembranças na A1.6 (só tamanhos e contagens, AGENTE regra 5); commit pequeno de documentação para registrar o hash da última tarefa (o vigia da DEC-014 não envia com alteração pendente).
 
 **Consequências.** A1.5 aplica o item 1; A1.4 aplica o item 2; a matriz do `MAPA-ROTAS.md` (linha 7 e colunas S18) vale com o item 4: até a A3.5, a coluna S18 só se aplica às regras de conta, não ao 18+.
+
+
+## DEC-020 — A3.0: método de aferição de idade 18+ (opções para o humano e o jurídico)
+
+- **Data:** 07/12/2026 · **Status:** 🛑 **ABERTA — aguardando decisão do humano com o jurídico.** O `northacesso` **não escolhe** (PLANO A3.0). · **Relaciona:** BL §4, §4.1–§4.4, §7, §7.1; PLANO A3.0–A3.11; AGENTE regras 8 e 9; DEC-015, DEC-016
+- **RASCUNHO — depende de validação jurídica.** Este texto é material de trabalho para o jurídico; não é parecer nem define base legal.
+
+**O que já está decidido e não muda com o método** (BL §4.3, AGENTE regra 8):
+- Só pessoas com 18 anos ou mais; sem conta de menor ou de responsável (BL §4, decisão de produto).
+- Nenhum documento, foto, selfie, biometria, CPF, data de nascimento ou cópia de evidência é guardado pela North em banco, arquivo, log, backup, analytics ou pasta temporária persistente. Fica só o **estado mínimo**: estado do 18+, código do método, data, validade e quem decidiu (id do operador ou do provedor), sem dado pessoal do documento.
+- **Autodeclaração, OCR de foto do documento e estimativa facial simples não aprovam a maioridade** (BL §4.3). Podem, no máximo, servir de triagem antes de um método que aprove.
+- Toda conta nasce com ticket 18+ de uso único (DEC-016), consumido no servidor antes da criação da conta (A3.5).
+- Qualquer método entra como um **adaptador** do `AgeVerificationService` (A3.1). Por isso a A3.1–A3.5 e a A3.7–A3.9 avançam com o adaptador de teste (só com `NORTH_ENV=local`); **só a A3.6 espera esta decisão**.
+
+**Termos do Decreto nº 12.880/2026 (art. 2º), para a conversa com o jurídico:** *aferição de idade* é o termo geral (verificar, estimar ou inferir a idade, por análise documental, biométrica, de padrões de uso etc.); *verificação de idade* é a aferição "de alto grau de confiabilidade, nos termos estabelecidos pela ANPD", que confere a veracidade do atributo etário. A pergunta central é **qual dos dois a North precisa e com que método**.
+
+### Opções de método
+
+| | **M1. Verificação assistida por operador, com a CIN** (piloto manual) | **M2. Serviço externo especializado** (documento + prova de vida, ou atestado de idade) | **M3. Leitura automática do QR da CIN pela própria North** | **M4. Atestado de idade de uma credencial digital** (ex.: carteira digital/gov.br, "sinal de idade" do Decreto) |
+|---|---|---|---|---|
+| **Como funciona** | A pessoa inicia o desafio na North e faz uma chamada de vídeo curta, ao vivo, com um operador autorizado. O operador valida a CIN com o **aplicativo oficial** (leitura do QR) e confere, olhando ao vivo, que quem está na chamada é a pessoa da foto. Ele marca no painel "18+ confirmado", "não elegível" ou "inconclusivo". Nada é gravado. | A North abre a sessão no provedor; a pessoa envia o documento e faz a prova de vida **no provedor**; a North recebe só o resultado ("maior de 18: sim/não/inconclusivo") por retorno assinado, com um id de transação. | A North lê o QR da CIN no navegador e confere a assinatura digital do conteúdo sem intervenção humana. | A pessoa autoriza uma credencial digital oficial a informar à North **só** "tem 18 anos ou mais". |
+| **Situação hoje** | Viável já: não precisa de API nem de contrato. | Viável com contrato; há fornecedores no Brasil e fora. | **Não viável hoje:** o backlog não achou API pública nem especificação pública para validar o QR (BL §4.1). Sem isso, seria "foto/OCR", que não aprova. | **A investigar:** não sei se existe hoje um caminho aberto a empresa privada. Não assumo que exista. |
+| **Custo** | Sem licença. Custo de **tempo de operador** por pessoa (a medir no piloto), mais treinamento e escala de horário. | **Cobrança por verificação** (a cotar com 2–3 fornecedores) + contrato. Pode exigir chave de API e endereço de retorno público. | Desenvolvimento próprio; depende de existir a especificação oficial. | A levantar. |
+| **Dado que passa pela North** | Imagem ao vivo na tela do operador (nome, foto, data de nascimento) — **visto por uma pessoa, não guardado**. Guardado: estado, método, data, id do operador. | Nenhum dado do documento chega à North; só o resultado e o id da transação. **O provedor** coleta documento e biometria (dado sensível, LGPD art. 11) e os retém pelo prazo dele. | Conteúdo do QR no navegador ou no servidor, só durante a checagem. | Só o atributo "18+", se a credencial permitir isso. |
+| **Comprovação de que é o titular** | Comparação ao vivo pelo operador (procedimento a escrever). | Prova de vida do provedor. | **Não resolve sozinho:** precisa de outro passo. | Depende da credencial (login da própria pessoa). |
+| **Riscos** | Não escala; erro humano; uma pessoa vê dados do documento (exige papel restrito, MFA e registro de quem decidiu, A4.1/A4.4); horário e acessibilidade; risco de alguém gravar a tela. | Terceiro processa biometria; possível **transferência internacional** (Res. ANPD 19/2024); dependência e custo por uso; falha do provedor = cadastro parado. | Falsificação, se a assinatura não puder ser conferida; sem titularidade. | Disponibilidade e cobertura incertas. |
+| **Esforço técnico (A3.6)** | Baixo: tela do operador na fila de revisão (A3.8/A4.3) + adaptador "operador". Nenhuma dependência nova. | Médio: adaptador HTTP + retorno assinado + segredo no `.env`. Em geral sem pacote novo; se o fornecedor exigir SDK, peço antes (regra 3). | Alto e incerto. | Desconhecido. |
+| **Depende do jurídico** | Se conta como "verificação" de alto grau de confiabilidade; base legal; se o operador pode ver a data de nascimento; roteiro e registro da chamada. | Contrato de operador (LGPD art. 39), local do processamento, biometria (art. 11), transferência internacional, retenção no provedor. | Se a leitura do QR, sem titularidade, basta. | Se o atributo basta como "sinal de idade". |
+
+M1 e M2 não se excluem: dá para começar com M1 em piloto e trocar ou somar M2 depois, porque cada método é um adaptador.
+
+### Decisões que acompanham o método (BL §4.1)
+
+1. **Papel da CIN:** (a) única via aceita no piloto; (b) uma entre outras (CNH, passaporte ou RG antigo via provedor); (c) não usar a CIN.
+2. **Comprovação do titular:** (a) conferência ao vivo pelo operador; (b) prova de vida do provedor; (c) outra indicada pelo jurídico. Sem isso, validar o documento não basta (BL §4.1).
+3. **Inconclusivo** (falha técnica ou evidência insuficiente): (a) nova tentativa imediata, até N vezes, e depois revisão humana (A3.8); (b) direto para revisão humana. Nos dois casos: acesso negado enquanto isso, mensagem acolhedora, contestação sem anexar documento.
+4. **Momento da verificação:** (a) só no cadastro, refazendo se o 18+ for revogado; (b) no cadastro + revalidação periódica (prazo a definir); (c) em cada acesso em situações específicas, se a classificação jurídica exigir.
+5. **Registro mínimo e prazo:** o que fica (proposta técnica: estado, método, data, validade, id do operador ou da transação do provedor; **nada** do documento) e por quanto tempo. Desafios e tickets vencidos são apagados pela rotina da A3.2 (prazo configurável).
+6. **Não elegível (menor confirmado):** o que dizer à pessoa (sem culpa, com indicação de apoio) e se o bloqueio vale para novas tentativas do mesmo aparelho ou e-mail (cuidado: isso exige guardar algo; decidir com o jurídico).
+
+### Perguntas para o jurídico (BL §7.1)
+- A North (conversa emocional por IA, 18+) está no alcance do ECA Digital (Lei 15.211/2025) como serviço "de acesso provável" por menores ou impróprio para eles? Isso exige *verificação* (alto grau) ou basta *aferição*?
+- Qual método é aceitável à luz das orientações da ANPD (orientações preliminares de 20/03/2026 e guia de fornecedores de 28/10/2026) e do Decreto 12.880/2026?
+- Base legal da verificação, do registro mínimo e do prazo de guarda.
+- Se M1: o operador pode ver a data de nascimento? A chamada precisa de aviso ou termo? Como registrar a decisão sem guardar evidência?
+- Se M2: contrato de operador, local do processamento, transferência internacional, retenção da biometria no provedor.
+- Revalidação: é obrigatória? Com que frequência?
+- Texto de recusa (não elegível e inconclusivo) e canal de contestação.
+
+**Referências** (para o jurídico conferir; não interpretei o conteúdo além das definições citadas):
+- Decreto nº 12.880/2026: https://www.in.gov.br/web/dou/-/decreto-n-12.880-de-18-de-marco-de-2026-693683613
+- ANPD, "Mecanismos confiáveis de aferição de idade: orientações preliminares": https://www.gov.br/anpd/pt-br/assuntos/eca-digital
+- ANPD, guia "Fornecedores de produtos ou serviços de tecnologia da informação: escopo e obrigações gerais do ECA Digital".
+- LGPD (Lei 13.709/2018), ECA (Lei 8.069/1990), ECA Digital (Lei 15.211/2025), Resolução CD/ANPD 19/2024.
+
+**O que o humano precisa devolver para a A3.6:** o método (M1, M2, combinação ou outro), as respostas aos itens 1 a 6 e o prazo de guarda do registro mínimo. Até lá, sigo a A2 e a A3 (exceto a A3.6) com o adaptador de teste.

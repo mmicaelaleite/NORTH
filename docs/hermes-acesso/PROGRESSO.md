@@ -121,8 +121,12 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Regressão completa (Docker em `44b74b9`): `npm test` → **34/34**; `npm run test:db` → **9/9**; `npm run test:fixtures` → **6/6**; `npm run test:worker` → **5/5**; `npm run test:acesso` → **5/5**; `tsc --noEmit` → exit 0; `git-ready-check` → OK. Banco ao final: 0 contas, 0 mensagens, 0 lembranças.
     - ESLint: os arquivos que criei ou mudei não têm erro novo. Restam erros de formatação (prettier) **antigos** em arquivos que não toquei (`ConversationMessage`, `EmergencyBand`, `HowSection`, `Logo`, `Manifesto`, `SiteFooter`), no `STATUS` do `Hero` (mantive a formatação original de propósito) e 1 numa linha antiga do e2e (eram 2 antes). Não corrigi para não mexer em arquivos fora da tarefa.
     - O `AGENTS.md` da raiz ainda fala em "21 verificações" do e2e; agora são 26. Não alterei o `AGENTS.md` (fora da lista de arquivos que posso mudar sem pedir).
-    Commit: ver o Gate A1 · arquivos: `tests/e2e/login-chat.e2e.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
+    Commit: `2a34c85` · arquivos: `tests/e2e/login-chat.e2e.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
 - [ ] 🛑 **Gate A1** (+ opções da A3.0 entregues) — aprovado pelo humano em: —
+  Entregue ao humano em 07/12/2026:
+    - Demonstração (feita por mim; o humano pode repetir no navegador): visitante em `http://localhost:8080/` vê a apresentação, a faixa CVV 188 / SAMU 192 e "Para conversar com a North, entre na sua conta." + "Entrar"; não vê caixa de texto, anel de voz nem atalhos; chamadas diretas a `/api/chat`, `/api/history` e `/api/voice-config` → 401. Logado: conversa, voz e histórico como antes (e2e 26/26).
+    - **A3.0 entregue** como **DEC-020** em `docs/hermes-banco/DECISOES.md` (opções M1–M4, decisões que acompanham o método, perguntas para o jurídico; **sem escolher**; marcado RASCUNHO). Arquivo compartilhado com o `northdb`: só acrescentei a DEC-020 no fim.
+    - Pendências e pontos para o humano: ver "Pedidos ao humano" (vigia do Docker) e o relatório do Gate A1.
 
 ## A2 — Conta, papéis e guarda central
 - [ ] 🛑 **A2.0** Quem faz a `north_profiles` (F1.1) — decidido pelo humano em: —
@@ -138,7 +142,7 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
 - [ ] 🛑 **Gate A2** — aprovado pelo humano em: —
 
 ## A3 — Motor de verificação 18+
-- [ ] 🛑 **A3.0** Método de aferição — decidido pelo humano em: —
+- [ ] 🛑 **A3.0** Método de aferição — decidido pelo humano em: — (opções entregues no Gate A1 como DEC-020, 07/12/2026)
 - [ ] **A3.1** `AgeVerificationService`
 - [ ] **A3.2** Desafio temporário
 - [ ] **A3.3** Endpoints
