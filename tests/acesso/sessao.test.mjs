@@ -115,3 +115,38 @@ test("A2.11 suspensão tem data de término e, vencida, a conta volta a funciona
   ).rows[0];
   assert.deepEqual(s, { account_status: "active", suspension_count: 1 });
 });
+
+test("A2.12 conta suspensa: o login é recusado, sem criar sessão, com a data de término", async () => {
+  const u = await signUp("suspensa");
+  const until = (await admin.query("select north_account_suspend($1, 'admin_suspend') u", [u.id]))
+    .rows[0].u;
+  const b = browser();
+  const r = await authRequest(b, "/api/auth/sign-in/email", {
+    method: "POST",
+    body: { email: u.email, password: u.password },
+  });
+  const body = await r.json();
+  assert.equal(r.status, 403);
+  assert.equal(body.code, "ACCOUNT_SUSPENDED");
+  assert.equal(new Date(body.suspendedUntil).getTime(), until.getTime());
+  assert.ok(!/admin_suspend|motivo|reason/i.test(JSON.stringify(body)), "sem detalhe interno");
+  assert.equal(
+    (await admin.query(`select count(*)::int n from session where "userId" = $1`, [u.id])).rows[0]
+      .n,
+    0,
+  );
+  const hist = await b.request("/api/history");
+  assert.equal(hist.status, 401);
+  await hist.text();
+});
+
+test("A2.12 senha errada de conta suspensa continua a resposta comum (não revela a suspensão)", async () => {
+  const u = await signUp("suspensa2");
+  await admin.query("select north_account_suspend($1, 'admin_suspend')", [u.id]);
+  const r = await authRequest(browser(), "/api/auth/sign-in/email", {
+    method: "POST",
+    body: { email: u.email, password: "senha-errada-123" },
+  });
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).code, "INVALID_EMAIL_OR_PASSWORD");
+});

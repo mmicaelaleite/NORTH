@@ -3,7 +3,7 @@ import { APIError, isAPIError } from "better-auth/api";
 
 import { normalizeDisplayName } from "@/lib/display-name";
 
-import { getPool } from "./db";
+import { getPool, withUser } from "./db";
 import { emailVerificationRequired } from "./env";
 import { googleLoginEnabled } from "./google-login";
 import { escapeHtml, sendMail } from "./mail";
@@ -87,6 +87,19 @@ export const auth = betterAuth({
   },
   databaseHooks: {
     session: {
+      create: {
+        // A2.12 (DEC-024): conta suspensa não abre sessão por nenhum caminho (senha, e-mail, Google).
+        async before(session) {
+          const until = await suspendedUntil(session.userId);
+          if (until) {
+            throw new APIError("FORBIDDEN", {
+              message: "Conta pausada.",
+              code: "ACCOUNT_SUSPENDED",
+              suspendedUntil: until,
+            });
+          }
+        },
+      },
       update: {
         // A2.10 (DEC-024): a renovação da sessão nunca passa de 30 dias desde o login.
         async before(data, context) {
@@ -115,6 +128,24 @@ export const auth = betterAuth({
     },
   },
 });
+
+/**
+ * A2.12: fim da suspensão (ISO) se a conta estiver suspensa agora; null se não estiver.
+ * Lê como a própria conta (RLS) e antes libera a suspensão que já venceu (A2.11).
+ */
+async function suspendedUntil(userId: string): Promise<string | null> {
+  return withUser(userId, async (tx) => {
+    await tx.query("select north_account_lift_expired_suspension()");
+    const { rows } = await tx.query<{ account_status: string; suspended_until: Date | null }>(
+      "select account_status, suspended_until from north_account_state where user_id = $1",
+      [userId],
+    );
+    const row = rows[0];
+    return row?.account_status === "suspended" && row.suspended_until
+      ? row.suspended_until.toISOString()
+      : null;
+  });
+}
 
 /**
  * Lê a sessão no Better Auth. Recusa do próprio Better Auth (ex.: sessão que passou do limite e

@@ -138,10 +138,10 @@ test("A2.4 guarda central pelo endpoint: conta não ativa com sessão ainda aber
   for (const status of ["locked", "suspended", "deletion_requested"]) {
     // muda direto no banco, SEM encerrar a sessão, para provar a segunda barreira (a guarda);
     // pelo caminho normal (north_account_set_status) a sessão já cairia (A2.5).
-    await admin.query("update north_account_state set account_status = $2 where user_id = $1", [
-      u.id,
-      status,
-    ]);
+    await admin.query(
+      "update north_account_state set account_status = $2::north_account_status, suspended_until = case when $2::north_account_status = 'suspended' then now() + interval '1 day' end where user_id = $1",
+      [u.id, status],
+    );
     for (const [path, opts] of [
       ["/api/chat", { method: "POST", body: { message: "Oi" } }],
       ["/api/chat", { method: "POST", body: { message: "Oi", voice: true } }],
@@ -156,9 +156,10 @@ test("A2.4 guarda central pelo endpoint: conta não ativa com sessão ainda aber
     assert.equal(await total(), 0, `${status}: nada pode ser gravado`);
   }
   // sem estado/perfil (falha do trigger simulada): 403, não 500
-  await admin.query("update north_account_state set account_status = 'active' where user_id = $1", [
-    u.id,
-  ]);
+  await admin.query(
+    "update north_account_state set account_status = 'active', suspended_until = null where user_id = $1",
+    [u.id],
+  );
   await admin.query("delete from north_account_state where user_id = $1", [u.id]);
   const semEstado = await u.b.request("/api/history");
   assert.equal(semEstado.status, 403);
@@ -253,7 +254,7 @@ test("A2.9 GET /api/account/me: visitante 401; conta logada vê só os próprios
 
   // classe "conta": com a conta suspensa e a sessão ainda aberta, continua respondendo (com o estado)
   await admin.query(
-    "update north_account_state set account_status = 'suspended' where user_id = $1",
+    "update north_account_state set account_status = 'suspended', suspended_until = now() + interval '1 day' where user_id = $1",
     [a.id],
   );
   const suspensa = await a.b.request("/api/account/me");

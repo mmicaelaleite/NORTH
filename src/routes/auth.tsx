@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/north/Logo";
 import { authClient } from "@/lib/auth-client";
 import { DISPLAY_NAME_MAX, normalizeDisplayName } from "@/lib/display-name";
+import { accountSuspendedMessage } from "@/lib/login-block-messages";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -34,8 +35,14 @@ type AuthError = { code?: string; message?: string; status?: number } | null | u
 
 /** Traduz os erros do login para o tom da North. */
 function friendlyAuthError(error: AuthError | unknown): string {
-  const e = (error ?? {}) as { code?: string; message?: string; status?: number };
+  const e = (error ?? {}) as {
+    code?: string;
+    message?: string;
+    status?: number;
+    suspendedUntil?: unknown;
+  };
   const text = `${e.code ?? ""} ${e.message ?? ""}`.toLowerCase();
+  if (e.code === "ACCOUNT_SUSPENDED") return accountSuspendedMessage(e.suspendedUntil);
   if (text.includes("invalid_email_or_password") || text.includes("invalid email or password"))
     return "E-mail ou senha não conferem. Confere e tenta de novo?";
   if (text.includes("email_not_verified") || text.includes("email not verified"))
