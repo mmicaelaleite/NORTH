@@ -40,8 +40,8 @@
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
 | §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | DEC-022 (método); itens 1–6 da DEC-020 ainda abertos para o jurídico |
 | §4.2 | 7 estados | A2.2, A3.1 | A2.2 `144c22d` (estados e transições) |
-| §4.3 | `AgeVerificationService` separado | A3.1 | A3.1 (hash no PROGRESSO) |
-| §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | |
+| §4.3 | `AgeVerificationService` separado | A3.1 | A3.1 `fd8731c` |
+| §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | A3.2 (hash no PROGRESSO) |
 | §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | |
 | §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | |
 | §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | |
