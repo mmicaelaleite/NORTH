@@ -360,8 +360,15 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
   Evidência (07/12/2026) — **sem mudança de código**: o comportamento já vinha da A2.2 (`north_age_set_status(…, 'REVOKED', …)` apaga todas as sessões) e da A3.5 (a guarda exige 18+ VERIFIED). Por isso o teste novo **não teve fase vermelha**; ele fica como prova e proteção contra regressão.
     - `tests/acesso/revogacao.test.mjs` (novo), Docker em `9b9e8dc`: **3/3** — conta com 2 sessões (2 aparelhos) → REVOKED pela função oficial → 0 sessões e `/api/history`, `/api/chat`, `/api/voice-config` dão **401** nos dois aparelhos; REVOKED gravado sem apagar a sessão → a guarda dá **403** nas três rotas na chamada seguinte; conta revogada que entra de novo → login 200 (não está suspensa), mas IA 403 e `/api/account/me` mostra `REVOKED`.
     - Ponto para o Gate A3: **não há caminho para uma conta revogada se verificar de novo** (o ticket só se liga a conta nova, DEC-025). Se o humano quiser, crio "verificar de novo" para conta existente (REVOKED/EXPIRED → PENDING → VERIFIED) usando o mesmo desafio.
-    Arquivos: `tests/acesso/revogacao.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A3.10.
-- [ ] **A3.10** Prova de que nada fica guardado 🧪
+    Arquivos: `tests/acesso/revogacao.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `955e616`.
+- [ ] **A3.10** Prova de que nada fica guardado — banco, `logs/` e `data/` provados; falta só a saída dos containers (🧪, comando para o humano abaixo)
+  Evidência (07/12/2026) — `tests/acesso/sentinela.test.mjs` (novo), Docker em `9b9e8dc`, **3/3** (duas rodadas):
+    - Um valor-sentinela aleatório (`NORTHSENTINELA…`) passou por todos os campos que a verificação e o cadastro recebem: abertura do desafio, evidência do método de teste (`documento`, `dataNascimento`, `cpf`, `selfie` em base64), consulta de status, pedido de revisão com "anexo", evidência do método `cin_ocr_face` (imagens que são só o sentinela) e cadastro com `birthDate`/`cpf`/`adult_verified`. Nenhuma resposta o devolveu.
+    - **Banco:** procurado em claro e em base64 em **todas as tabelas** de todos os esquemas (linha inteira como texto) → **nenhuma**. Controle positivo: a mesma busca acha o e-mail do cadastro na tabela `"user"`.
+    - **Arquivos:** procurado em claro e em base64 em todos os arquivos de `logs/` e `data/` (inclui os ~13 mil arquivos de `data/datasets`) → **nenhum**. Controle positivo: a busca acha texto conhecido em `logs/north-sync.log`.
+    - Também conferido: o OCR não gravou cache em disco (`cacheMethod: "none"`; nenhum `por.traineddata` fora de `data/models` gerado pelo app).
+    - **Falta (🧪, só o humano):** a saída dos containers. No PowerShell, na pasta do projeto, **depois** de rodar o teste: `docker compose logs --no-color | Select-String -SimpleMatch "NORTHSENTINELA"` — o esperado é **não aparecer nenhuma linha**.
+    Arquivos: `tests/acesso/sentinela.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A3.11.
 - [ ] **A3.11** Google sob a mesma regra
 - [ ] 🛑 **Gate A3** — aprovado pelo humano em: —
 

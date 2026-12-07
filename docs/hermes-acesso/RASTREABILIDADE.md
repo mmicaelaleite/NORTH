@@ -34,7 +34,7 @@
 | §3 | Fluxo 18+ no `/auth` | A3.7 | A3.7 `4a8a227` (telas; demonstração no PROGRESSO) |
 | §3 | Separar `/` público da área da IA | A1.4 | A1.4 `3f2d72e` |
 | §3.1 | Inverter o e2e do visitante | A1.6 | A1.6 `2a34c85` |
-| §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A0.3 (matriz = roteiro), A2.4, A6.1 | A0.3 `1071754` (matriz); A2.10–A2.13 (ver PROGRESSO); A3.5 `45e7547` (cadastro, 7/7); A3.9 (revogação, 3/3; hash no PROGRESSO) |
+| §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A0.3 (matriz = roteiro), A2.4, A6.1 | A0.3 `1071754` (matriz); A2.10–A2.13 (ver PROGRESSO); A3.5 `45e7547` (cadastro, 7/7); A3.9 `955e616` (revogação, 3/3) |
 | §3.2 | A interface não é a única barreira | AGENTE regra 7, A6.1 | |
 | §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | A1.2 `f68f429`: campo `history` removido do servidor e do cliente |
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
@@ -45,7 +45,7 @@
 | §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | Exceção DEC-022: OCR (duas leituras) + rosto, A3.6 `e3a0c7d`…`9b9e8dc` (no Docker ainda bloqueado pelo empacotamento do OCR) |
 | §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | A3.4 `40a7a06` |
 | §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | A3.5 `45e7547` (DEC-025) |
-| §4.3 | Não guardar documentos em lugar nenhum | AGENTE regra 8, A3.10 | |
+| §4.3 | Não guardar documentos em lugar nenhum | AGENTE regra 8, A3.10 | A3.10 (sentinela: banco, `logs/`, `data/` limpos; containers com o humano) |
 | §4.3 | Revisão/contestação | A3.8, A4.3 | A3.8 `e27d1e7` (pedido, fila e decisão no banco; painel na A4.3) |
 | §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | A3.2 `7204a5d` (24 h, configurável) |
 | §4.4 | Motor próprio não cria fonte oficial | A3.0 | registrado na DEC-020 (M3 não viável sem especificação oficial) |
@@ -62,7 +62,7 @@
 | §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | A2.4 `56646aa` (IA); A2.9 `a6e8765` (`GET /api/account/me`); A3.3 `4a5a2a4` (endpoints 18+) |
 | §7 | Inventário, bases legais, transparência, consentimentos, direitos, sensíveis, minimização, retenção, logs, incidentes, RIPD, transferência | A5.1, A5.2, A5.3, A5.4; consentimentos e exportação/correção: F2 do `northdb` | |
 | §7.1 | Referências legais e pontos jurídicos | A5.2 (`PERGUNTAS-JURIDICAS.md`) | |
-| §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.10–A2.13, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz); A2.10–A2.13 (ver PROGRESSO); A3.5 `45e7547` (cadastro, 7/7); A3.9 (revogação, 3/3; hash no PROGRESSO) |
+| §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.10–A2.13, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz); A2.10–A2.13 (ver PROGRESSO); A3.5 `45e7547` (cadastro, 7/7); A3.9 `955e616` (revogação, 3/3) |
 | §8.2 | Testes de IA e isolamento | A0.3 (matriz), A1.1, A1.6, A2.4, A6.1 | A0.3 `1071754` (matriz); A1.1 `703706f`; A1.6 `2a34c85` |
 | §8.3 | Evidências de conclusão | A3.10, A6.1, A6.2, A6.3; Docker/worker/Gate F0 e backup: `northdb` | |
 | §9 | Fases F0–F17 | Fora: `northdb` (só a F1.1, se A2.0 = a) | — |
