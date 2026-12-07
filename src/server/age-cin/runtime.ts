@@ -31,7 +31,7 @@ export function modelsPresent(dir = MODELS_DIR): boolean {
 /** Limiar medido na A3.6 (docs/hermes-acesso/A3.6-MEDICAO.md); ajustável por AGE_FACE_THRESHOLD. */
 export const FACE_THRESHOLD = (() => {
   const n = Number(process.env.AGE_FACE_THRESHOLD);
-  return Number.isFinite(n) && n > 0 && n < 1 ? n : 0.363;
+  return Number.isFinite(n) && n > 0 && n < 1 ? n : 0.4; // LFW: 0 de 3.000 impostores aceitos
 })();
 
 let modelsPromise: Promise<FaceModels> | null = null;

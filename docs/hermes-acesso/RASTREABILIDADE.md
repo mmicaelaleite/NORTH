@@ -20,7 +20,7 @@
 | §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra (Gate F0 aprovado em 06/12, `aa2b1e9`; DEC-018 tirou a pergunta do Gate A0) | A0.1 `3456038` |
 | §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | A2.7 `532e525` (testes) |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | A2.6 `60f5c32` |
-| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb`; A3.11 (mesmo gancho da A3.5 no 1º login social, 5/5; Google segue desligado) |
+| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb`; A3.11 `191c2af` (mesmo gancho da A3.5 no 1º login social, 5/5; Google segue desligado) |
 | §2.2 | Sessão: expiração, revogação, dispositivos | A2.5, A2.10 (DEC-024) | A2.5 `fe52d30`; A2.10 `3c328ca` + `e92a063`; tela de dispositivos fora do plano (DEC-021) |
 | §2.2 | Limite de tentativas para produção | A2.7, A2.13 (DEC-024: por aparelho) | A2.7 `532e525` (por IP); A2.13 `37b489b` (por aparelho) |
 | §2.2 | Campo `display_name` próprio | A2.1 | A2.1 `f2a6218` |
@@ -42,7 +42,7 @@
 | §4.2 | 7 estados | A2.2, A3.1 | A2.2 `144c22d` (estados e transições); A3.1 `fd8731c` (serviço) |
 | §4.3 | `AgeVerificationService` separado | A3.1 | A3.1 `fd8731c` |
 | §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | A3.2 `7204a5d` |
-| §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | Exceção DEC-022: OCR (duas leituras) + rosto, A3.6 `e3a0c7d`…`9b9e8dc` (no Docker ainda bloqueado pelo empacotamento do OCR) |
+| §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | Exceção DEC-022: OCR (duas leituras) + rosto, A3.6 `e3a0c7d`…`9b9e8dc` (no Docker ainda bloqueado pelo empacotamento do OCR); medição em `A3.6-MEDICAO.md` |
 | §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | A3.4 `40a7a06` |
 | §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | A3.5 `45e7547` (DEC-025) |
 | §4.3 | Não guardar documentos em lugar nenhum | AGENTE regra 8, A3.10 | A3.10 (sentinela: banco, `logs/`, `data/` limpos; containers com o humano) |
