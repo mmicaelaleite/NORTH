@@ -114,7 +114,7 @@
 ## F1 — Conversas, sessões, idempotência e voz no histórico
 
 - [x] **F1.1** Tabela `north_profiles` — âncora de identidade (D13/DEC-001)  
-  **Feito por `northacesso`** (decisão A2.0 do humano, 07/12/2026), commit: ver `docs/hermes-acesso/PROGRESSO.md` (A2.0/F1.1). Evidência: migration `0005_f1_1_north_profiles.sql`; `tests/db/f1-1-profiles.test.mjs` 10/10 (0/10 antes da migration); `grep -rn "Oi, Mi" src` vazio; e2e com perfil criado no cadastro e apagado na exclusão.
+  **Feito por `northacesso`** (decisão A2.0 do humano, 07/12/2026), commit `d8c7e3c`. Evidência: migration `0005_f1_1_north_profiles.sql`; `tests/db/f1-1-profiles.test.mjs` 10/10 (0/10 antes da migration); `grep -rn "Oi, Mi" src` vazio; e2e com perfil criado no cadastro e apagado na exclusão.
 - [ ] **F1.2** Tabela `north_conversations`  
   Evidência: —  · Commit: —
 - [ ] **F1.3** Tabela `north_sessions`  

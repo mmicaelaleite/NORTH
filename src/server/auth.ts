@@ -1,4 +1,7 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+
+import { normalizeDisplayName } from "@/lib/display-name";
 
 import { getPool } from "./db";
 import { escapeHtml, sendMail } from "./mail";
@@ -71,6 +74,21 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     storage: "database",
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // A2.1: o nome digitado no cadastro é obrigatório e vira north_profiles.display_name
+        // (trigger da F1.1). Validado aqui, no servidor, para qualquer caminho de cadastro.
+        async before(user) {
+          const name = normalizeDisplayName(user.name);
+          if (!name) {
+            throw new APIError("BAD_REQUEST", { message: "Nome inválido.", code: "INVALID_NAME" });
+          }
+          return { data: { ...user, name } };
+        },
+      },
+    },
   },
 });
 

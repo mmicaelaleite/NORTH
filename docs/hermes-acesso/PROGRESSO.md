@@ -138,9 +138,17 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
   Evidência:
     - **Teste antes da migration** (`E2E_DB_HOST=host.docker.internal node --test tests/db/f1-1-profiles.test.mjs`): **0/10** (todos falham: tabela não existe). Migration aplicada (`migrate.mjs` → `aplicada: 0005_f1_1_north_profiles.sql`). Depois: **10/10** — registro da migration; perfil criado com nome e padrões; trigger à prova de falha (nome de 200 caracteres e nome em branco → conta criada, perfil sem nome); catálogo: só `north_profiles` referencia `"user"` (fora `session`/`account` do Better Auth); FKs de mensagens/lembranças → `north_profiles` com cascata; políticas com `north_uid()`; RLS (B só vê o próprio perfil, sem contexto 0; B não altera o de A; altera o próprio nome); `north_app` não cria nem apaga perfil (`permission denied`); excluir a conta apaga perfil, mensagens e lembranças.
     - `npm test` → **37/37** (3 novos de saudação); `npm run test:db` → **19/19**; `tsc` → exit 0; ESLint nos arquivos novos → 0 erros.
-    - e2e: duas verificações novas ("cadastro cria o perfil com o nome digitado", "saudação usa o nome do perfil", "excluir a conta apaga o perfil"): resultado depois da reconstrução do Docker, registrado na A2.1.
-    Arquivos: `db/migrations/0005_f1_1_north_profiles.sql`, `tests/db/f1-1-profiles.test.mjs`, `src/lib/greetings.ts`, `src/lib/greetings.test.ts` (novos); `src/server/history-handler.ts`, `src/components/north/ConversationContext.tsx`, `tests/e2e/login-chat.e2e.mjs` (**compartilhado**), `docs/hermes-banco/PROGRESSO.md` (**compartilhado**: só a linha da F1.1), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.1.
-- [ ] **A2.1** Nome de exibição
+    - e2e (Docker em `d8c7e3c`, pasta limpa): **29/29**, com as 3 verificações novas passando ("saudação usa o nome do perfil", "cadastro cria o perfil com o nome digitado", "excluir a conta apaga o perfil").
+    Arquivos: `db/migrations/0005_f1_1_north_profiles.sql`, `tests/db/f1-1-profiles.test.mjs`, `src/lib/greetings.ts`, `src/lib/greetings.test.ts` (novos); `src/server/history-handler.ts`, `src/components/north/ConversationContext.tsx`, `tests/e2e/login-chat.e2e.mjs` (**compartilhado**), `docs/hermes-banco/PROGRESSO.md` (**compartilhado**: só a linha da F1.1), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `d8c7e3c`.
+- [x] **A2.1** Nome de exibição
+  Evidência (07/12/2026):
+    - `src/lib/display-name.ts` (novo): `normalizeDisplayName` junta espaços, tira as pontas, recusa vazio, só espaços, caracteres de controle e mais de 80 caracteres (o mesmo limite do `check` da `north_profiles`).
+    - Servidor (`src/server/auth.ts`): gancho do Better Auth `databaseHooks.user.create.before` valida e normaliza o nome em **todo** cadastro (inclusive pela API direta); nome inválido → 400 `INVALID_NAME`, nenhuma conta criada. O trigger da F1.1 copia o nome para `north_profiles.display_name`.
+    - Tela (`src/routes/auth.tsx`): no modo "criar", campo novo "Como você quer que eu te chame?" (mesmo estilo dos outros campos), enviado como nome. **Saiu** o `email.split("@")[0]`. Mensagem de erro acolhedora para nome inválido.
+    - Fonte única do nome: `north_profiles.display_name` (o `"user".name` do Better Auth só registra o cadastro; se a pessoa mudar `name` pelo `update-user`, as saudações continuam com o `display_name`).
+    - **Teste antes** (`tests/acesso/conta.test.mjs`, Docker em `d8c7e3c`): **1/3** — nome guardado com espaços (`'Ana   Paula'`); cadastro com nome vazio aceito (`HTTP 200`).
+    - `npm test` → **40/40** (3 novos); `tsc` → exit 0; ESLint nos arquivos tocados → 0 problemas. Teste depois e e2e: registrados na A2.2 (depois da reconstrução).
+    Arquivos: `src/lib/display-name.ts`, `src/lib/display-name.test.ts`, `tests/acesso/conta.test.mjs` (novos); `src/server/auth.ts`, `src/routes/auth.tsx`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.2.
 - [ ] **A2.2** Estado da conta
 - [ ] **A2.3** Papéis (RBAC)
 - [ ] **A2.4** Guarda central de acesso

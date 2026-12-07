@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { Logo } from "@/components/north/Logo";
 import { authClient } from "@/lib/auth-client";
+import { DISPLAY_NAME_MAX, normalizeDisplayName } from "@/lib/display-name";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -41,6 +42,8 @@ function friendlyAuthError(error: AuthError | unknown): string {
     return "Falta confirmar o seu e-mail. Procura a mensagem que eu te mandei (vale olhar o spam).";
   if (text.includes("user_already_exists") || text.includes("already exists"))
     return "Esse e-mail já tem conta. É só entrar — ou recuperar a senha, se precisar.";
+  if (text.includes("invalid_name") || text.includes("nome inválido"))
+    return `Me conta como você quer que eu te chame (até ${DISPLAY_NAME_MAX} caracteres).`;
   if (text.includes("password_too_short") || text.includes("too short"))
     return `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`;
   if (text.includes("invalid_token") || text.includes("invalid token"))
@@ -56,6 +59,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("entrar");
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -97,10 +101,13 @@ function AuthPage() {
 
     try {
       if (mode === "criar") {
+        // A2.1: o nome é o que a pessoa digitou (nunca o começo do e-mail).
+        const displayName = normalizeDisplayName(name);
+        if (!displayName) throw { code: "INVALID_NAME" };
         const { data, error } = await authClient.signUp.email({
           email,
           password,
-          name: email.split("@")[0] ?? email,
+          name: displayName,
           callbackURL: "/",
         });
         if (error) throw error;
@@ -198,6 +205,18 @@ function AuthPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3">
+          {mode === "criar" && (
+            <input
+              type="text"
+              required
+              maxLength={DISPLAY_NAME_MAX}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Como você quer que eu te chame?"
+              autoComplete="nickname"
+              className="w-full rounded-2xl border border-border bg-transparent px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:shadow-[var(--shadow-glow)]"
+            />
+          )}
           {showEmail && (
             <input
               type="email"

@@ -1,0 +1,66 @@
+// Testes de aceite da conta (A2.x) contra o app e o banco LOCAIS (pelo endpoint, sem passar pela tela).
+// Uso (de dentro do container do agente):
+//   E2E_APP_URL=http://host.docker.internal:8080 E2E_DB_HOST=host.docker.internal \
+//     node --test tests/acesso/conta.test.mjs
+// Contas de teste @north.local, apagadas no fim. Nunca imprime senha nem dado pessoal.
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { adminClient } from "../helpers/db.mjs";
+import { authRequest, browser, assertAppUp } from "../helpers/users.mjs";
+
+await assertAppUp();
+const admin = await adminClient();
+const stamp = `${Date.now()}${randomBytes(2).toString("hex")}`;
+const emails = [];
+after(async () => {
+  await admin.query(
+    `delete from "user" where email = any($1::text[]) and email like '%@north.local'`,
+    [emails],
+  );
+  await admin.end();
+});
+
+/** Cadastra pela API do login, como o navegador. Devolve { b, email, res, id }. */
+async function signUp(label, name) {
+  const email = `teste.conta${label}.${stamp}@north.local`;
+  emails.push(email);
+  const b = browser();
+  const res = await authRequest(b, "/api/auth/sign-up/email", {
+    method: "POST",
+    body: { email, password: `t-${randomBytes(12).toString("base64url")}`, name },
+  });
+  await res.text();
+  const id = (await admin.query(`select id from "user" where email = $1`, [email])).rows[0]?.id;
+  return { b, email, res, id };
+}
+
+const profileName = async (id) =>
+  (await admin.query("select display_name from north_profiles where user_id = $1", [id])).rows[0]
+    ?.display_name;
+
+test("A2.1 cadastro grava o nome digitado (sem espaços sobrando) em north_profiles.display_name", async () => {
+  const u = await signUp("nome", "  Ana   Paula  ");
+  assert.equal(u.res.status, 200);
+  assert.ok(u.id, "a conta deveria existir");
+  assert.equal(await profileName(u.id), "Ana Paula");
+});
+
+test("A2.1 cadastro sem nome, só com espaços ou com nome longo demais é recusado e não cria conta", async () => {
+  for (const [label, name] of [
+    ["vazio", ""],
+    ["branco", "    "],
+    ["longo", "x".repeat(81)],
+  ]) {
+    const u = await signUp(label, name);
+    assert.ok(u.res.status >= 400 && u.res.status < 500, `${label}: HTTP ${u.res.status}`);
+    assert.equal(u.id, undefined, `${label}: a conta não deveria existir`);
+  }
+});
+
+test("A2.1 o nome não é derivado do e-mail", async () => {
+  const u = await signUp("email", "Nome Escolhido");
+  const name = await profileName(u.id);
+  assert.equal(name, "Nome Escolhido");
+  assert.ok(!u.email.startsWith(name));
+});
