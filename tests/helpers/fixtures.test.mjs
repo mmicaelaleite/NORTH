@@ -53,7 +53,8 @@ test("cria 2 usuários pela API (cadastro abre sessão) com ids UUID no banco", 
 test("login: senha errada 401, senha certa 200, sair encerra a sessão", async () => {
   assert.equal((await A.signIn("senha-errada-000")).status, 401);
   assert.equal((await A.signOut()).ok, true);
-  assert.equal((await (await A.request("/api/history")).json()).account, null);
+  // Sem sessão, /api/history é 401 (A1.3, rota privada).
+  assert.equal((await A.request("/api/history")).status, 401);
   const r = await A.signIn();
   assert.equal(r.status, 200);
   assert.equal((await (await A.request("/api/history")).json()).account, A.email);
@@ -113,10 +114,12 @@ test("um usuário não lê dados do outro — API (/api/history)", async () => {
   assert.equal(hA.messages.length, 2);
   assert.equal(hB.account, B.email);
   assert.equal(hB.messages.length, 0);
-  // Visitante sem sessão não recebe nada.
-  const anon = await (await browser().request("/api/history")).json();
-  assert.equal(anon.account, null);
-  assert.equal(anon.messages?.length ?? 0, 0);
+  // Visitante sem sessão: 401 e nenhum dado (A1.3).
+  const anonRes = await browser().request("/api/history");
+  assert.equal(anonRes.status, 401);
+  const anon = await anonRes.json();
+  assert.equal(anon.account, undefined);
+  assert.equal(anon.messages, undefined);
 });
 
 test("cleanup() remove só as contas do lote e, em cascata, os dados delas", async () => {

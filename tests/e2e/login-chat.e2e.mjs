@@ -208,8 +208,8 @@ r = await authRequest(browser(), "/api/auth/reset-password", {
   body: { newPassword: "nova-senha-789", token },
 });
 check("nova senha salva", r.ok, `HTTP ${r.status}`);
-const histVelha = await (await a.request("/api/history")).json();
-check("sessões antigas encerradas após trocar a senha", histVelha.account === null);
+const histVelha = await a.request("/api/history");
+check("sessões antigas encerradas após trocar a senha", histVelha.status === 401, `HTTP ${histVelha.status}`);
 r = await authRequest(a, "/api/auth/sign-in/email", {
   method: "POST",
   body: { email: A.email, password: "nova-senha-789" },
@@ -218,8 +218,8 @@ check("login com a nova senha", r.ok, `HTTP ${r.status}`);
 
 // 7. Sair
 await authRequest(a, "/api/auth/sign-out", { method: "POST", body: {} });
-const depois = await (await a.request("/api/history")).json();
-check("sair encerra a sessão", depois.account === null);
+const depois = await a.request("/api/history");
+check("sair encerra a sessão", depois.status === 401, `HTTP ${depois.status}`);
 
 // 8. Exclusão da conta apaga tudo (cascade)
 await admin.query(`delete from "user" where id = any($1)`, [[userA.id, userB.id]]);

@@ -8,7 +8,7 @@
 | §1, §6.1 | Preservar Better Auth, Postgres, RLS, `withUser()`, `north_messages`, `north_memories`, AI Gateway; evoluir por migrations aditivas | AGENTE regras 6, 10, 20 (vale para todas) | — |
 | §1.1 P0 | Método 18+ definido | A3.0 | |
 | §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | |
-| §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | A1.1 `703706f`; A1.2 (hash no PROGRESSO) |
+| §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | A1.1 `703706f`; A1.2 `f68f429` |
 | §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 `d02b3f8` (mapa) |
 | §1.1 P1 | Status de conta | A2.2 | |
 | §1.1 P1 | Papéis e permissões | A2.3 | |
@@ -28,15 +28,15 @@
 | §2.3 | Não criar `users`/`user_sessions`/`password_resets` | AGENTE regra 10 | — |
 | §2.4 | `north_uid()` nas novas políticas; `north_memories` até a F5.12 | AGENTE regra 6 | — |
 | §2.5 | Bloqueio antes do orquestrador; chave só no servidor | A1.2, A2.4 | |
-| §3 | `/api/chat` sem caminho anônimo | A1.2 | A1.2 (hash no PROGRESSO) |
-| §3 | `/api/history` 401 | A1.3 | |
+| §3 | `/api/chat` sem caminho anônimo | A1.2 | A1.2 `f68f429` |
+| §3 | `/api/history` 401 | A1.3 | A1.3 (hash no PROGRESSO) |
 | §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | A0.2 `d02b3f8`; Gate A0: exige sessão (DEC-019) |
 | §3 | Fluxo 18+ no `/auth` | A3.7 | |
 | §3 | Separar `/` público da área da IA | A1.4 | |
 | §3.1 | Inverter o e2e do visitante | A1.6 | |
 | §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A0.3 (matriz = roteiro), A2.4, A6.1 | A0.3 `1071754` (matriz) |
 | §3.2 | A interface não é a única barreira | AGENTE regra 7, A6.1 | |
-| §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | A1.2: campo `history` removido do servidor e do cliente (hash no PROGRESSO) |
+| §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | A1.2 `f68f429`: campo `history` removido do servidor e do cliente |
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
 | §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | |
 | §4.2 | 7 estados | A2.2, A3.1 | |

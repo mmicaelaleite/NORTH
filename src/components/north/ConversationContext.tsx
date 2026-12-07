@@ -1,6 +1,7 @@
 import { createContext, useContext, useRef, useState, useCallback, useEffect } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { accessFromHistoryStatus, type ConversationAccess } from "@/lib/conversation-access";
 
 export interface ChatMessage {
   id: string;
@@ -20,6 +21,8 @@ interface ConversationContextValue {
   engaged: boolean;
   /** e-mail de quem está com a conversa salva, ou null */
   account: string | null;
+  /** "open" só com sessão válida (/api/history 200); visitante fica em "closed" e vê a entrada */
+  access: ConversationAccess;
   send: (text: string) => void;
   /** envia uma fala da voz de reserva e devolve a resposta da North (ou null se cancelada) */
   talk: (text: string) => Promise<string | null>;
@@ -54,6 +57,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   const [thinking, setThinking] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const [account, setAccount] = useState<string | null>(null);
+  const [access, setAccess] = useState<ConversationAccess>("checking");
 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const generation = useRef(0);
@@ -119,11 +123,14 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     const start = async () => {
       let history: ChatMessage[] = [];
       let email: string | null = null;
+      let allowed: ConversationAccess = "closed";
 
       try {
-        // O servidor devolve as 200 mensagens mais recentes do usuário logado (ou nada, sem login).
+        // O servidor devolve as 200 mensagens mais recentes do usuário logado; sem login, 401
+        // (a página mostra o caminho para entrar, sem erro na tela).
         const res = await fetch("/api/history", { cache: "no-store" });
-        if (res.ok) {
+        allowed = accessFromHistoryStatus(res.status);
+        if (allowed === "open") {
           const data = (await res.json()) as {
             account: string | null;
             messages: { id: string; role: ChatMessage["role"]; content: string }[];
@@ -143,6 +150,9 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
 
       if (cancelled) return;
       setAccount(email);
+      setAccess(allowed);
+      // Sem sessão não há conversa: nada de boas-vindas da North nem marca de "já se conheceram".
+      if (allowed !== "open") return;
 
       const alreadyMet =
         history.length > 0 ||
@@ -179,6 +189,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     setThinking(false);
     setEngaged(false);
     setAccount(null);
+    setAccess("closed");
     try {
       await authClient.signOut();
     } catch (error) {
@@ -322,6 +333,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
         thinking,
         engaged,
         account,
+        access,
         send,
         talk,
         clear,

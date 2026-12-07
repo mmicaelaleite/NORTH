@@ -5,6 +5,7 @@ import { isProviderError, publicProviderErrorMessage } from "@/lib/ai/errors";
 import type { AiMessage, ProviderName } from "@/lib/ai/types";
 import { MEMORY_SYSTEM_PROMPT, NORTH_SYSTEM_PROMPT } from "@/lib/north-persona.server";
 import { NORTH_VOICE_REPLY_CONTEXT } from "@/lib/north-voice-persona.server";
+import { signInRequired } from "@/server/access";
 import type { withUser } from "@/server/db";
 
 /**
@@ -160,16 +161,13 @@ async function persistExchange(deps: ChatDeps, userId: string, message: string, 
   }
 }
 
-/** Recusa de quem não está com a sessão aberta: curta, acolhedora, sem motivo técnico. */
-export const SIGN_IN_REQUIRED = "Para conversar com a North, entre na sua conta.";
-
 export function createChatHandler(deps: ChatDeps) {
   return async function handleChat(request: Request): Promise<Response> {
     // A1.2: a sessão é a primeira coisa. Sem ela, nada de corpo, banco ou IA.
     // A identidade vem SEMPRE da sessão validada no servidor (cookie), nunca do corpo.
     // (A checagem de conta ativa e papel entra na A2.4, pela guarda central; o 18+, na A3.5.)
     const user = await deps.getUser(request);
-    if (!user) return json({ error: SIGN_IN_REQUIRED }, 401);
+    if (!user) return signInRequired();
 
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {

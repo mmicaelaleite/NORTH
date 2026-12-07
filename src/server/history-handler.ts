@@ -1,3 +1,4 @@
+import { signInRequired } from "@/server/access";
 import type { withUser } from "@/server/db";
 import type { SessionUser } from "@/server/chat-handler";
 
@@ -13,12 +14,8 @@ export type HistoryDeps = {
 export function createHistoryHandler(deps: HistoryDeps) {
   return async function handleHistory(request: Request): Promise<Response> {
     const user = await deps.getUser(request);
-    if (!user) {
-      return Response.json(
-        { account: null, messages: [] },
-        { headers: { "cache-control": "no-store" } },
-      );
-    }
+    // A1.3: rota privada. Sem sessão → 401, sem tocar no banco.
+    if (!user) return signInRequired();
     const rows = await deps.withUser(user.id, async (tx) => {
       const { rows } = await tx.query<{ id: string; role: "user" | "north"; content: string }>(
         `select id, role, content from (

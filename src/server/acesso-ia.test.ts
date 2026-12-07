@@ -125,7 +125,7 @@ describe("A1.1 /api/chat com sessão (comportamento que precisa continuar igual)
 describe("A1.1 /api/history", () => {
   const historyRequest = () => new Request("http://north.test/api/history");
 
-  it("visitante recebe 401 e o banco não é consultado", { todo: "corrigido na A1.3" }, async () => {
+  it("visitante recebe 401 e o banco não é consultado", async () => {
     const f = fakes(null);
     const res = await createHistoryHandler(f.deps)(historyRequest());
     assert.equal(res.status, 401);
