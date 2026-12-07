@@ -18,9 +18,9 @@
 | §1.1 P2 | LGPD, inventário, direitos, RIPD, retenção, transferência | A5.1, A5.2 (rascunhos); execução da F2 é do `northdb` | |
 | §1.1 P3 | Memória F1–F16, observabilidade, backups, escala | Fora: plano do `northdb` | — |
 | §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra (Gate F0 aprovado em 06/12, `aa2b1e9`; DEC-018 tirou a pergunta do Gate A0) | A0.1 `3456038` |
-| §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | A2.7 (testes; hash no PROGRESSO) |
+| §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | A2.7 `532e525` (testes) |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | A2.6 `60f5c32` |
-| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | |
+| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 (hash no PROGRESSO) |
 | §2.2 | Sessão: expiração, revogação, dispositivos | A2.5 | A2.5 `fe52d30`; tela de dispositivos fora do plano (DEC-021) |
 | §2.2 | Limite de tentativas para produção | A2.7 | A2.7 (por IP; por conta: Gate A2) |
 | §2.2 | Campo `display_name` próprio | A2.1 | A2.1 `f2a6218` |

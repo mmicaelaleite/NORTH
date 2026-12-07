@@ -208,8 +208,15 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - **Nada falhou, então não corrigi nada** (o plano manda corrigir só o que falhar). Regras em vigor (Better Auth 1.7.29, por IP): login/cadastro/troca de senha 3 a cada 10 s; pedido de nova senha e de confirmação de e-mail 3 por minuto; tela já traduz o 429 ("Muitas tentativas em pouco tempo…").
     - Achados para o Gate A2 (não são falhas destes testes): (1) o limite é **por IP**, não por conta — alguém com muitos IPs poderia tentar senhas de uma conta sem ser bloqueado; bloqueio automático por conta tem o risco oposto (qualquer um trava a conta de outra pessoa). (2) No ambiente local, cadastrar um e-mail que já tem conta responde "já existe" (revela quem tem conta); **em produção não**, porque com a confirmação de e-mail obrigatória (A2.6) o Better Auth devolve resposta genérica (`sign-up.mjs`: `shouldReturnGenericDuplicateResponse`). A partir da A3.5 o cadastro exige ticket 18+, o que também dificulta a varredura.
     - Regressão: `npm test` 68/68 (sem mudança de código nesta tarefa).
-    Arquivos: `tests/acesso/senha.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.8.
-- [ ] **A2.8** Google desligado até o 18+ cobrir OAuth
+    Arquivos: `tests/acesso/senha.test.mjs` (novo), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `532e525`.
+- [x] **A2.8** Google desligado até o 18+ cobrir OAuth
+  Evidência (07/12/2026):
+    - `src/server/google-login.ts` (novo): `GOOGLE_LOGIN_RELEASED = false` e `googleLoginEnabled()` = liberação **e** chaves. A liberação é **mudança de código** (commit revisado na A3.11), não de variável: colocar as chaves no `.env` não liga o Google. `src/server/auth.ts`: `googleEnabled = googleLoginEnabled()` (antes: bastavam as chaves); `/api/auth-options` e o provedor do Better Auth seguem esse valor.
+    - Hoje o `.env` não tem chaves do Google (conferido só se a linha tem valor, sem ler o valor), então o comportamento atual já era "desligado"; a mudança protege contra alguém pôr as chaves antes da A3.6.
+    - **Antes**: `src/server/google-login.test.ts` → falha (`ERR_MODULE_NOT_FOUND`). **Depois**: 3/3 — não liberado hoje; **com as chaves no ambiente e sem liberação → desligado**; só liga com liberação e chaves.
+    - Pelo endpoint (`tests/acesso/google.test.mjs`, novo; Docker em `532e525`): `GET /api/auth-options` → `{"google":false}` (a tela de login só mostra o botão quando é `true`); `POST /api/auth/sign-in/social` com `google` → 4xx sem endereço de redirecionamento; callback do Google (GET e POST) → redireciona com `error`, sem abrir sessão; nenhuma conta Google nem sessão criada → **3/3**. (Ajuste no meu teste durante a tarefa: o POST do callback repassa para o GET; o teste segue esse passo.)
+    - `npm test` → **71/71**; `tsc` → exit 0; ESLint → 0 problemas.
+    Arquivos: `src/server/google-login.ts`, `src/server/google-login.test.ts`, `tests/acesso/google.test.mjs` (novos); `src/server/auth.ts`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.9.
 - [ ] **A2.9** `GET /api/account/me`
 - [ ] 🛑 **Gate A2** — aprovado pelo humano em: —
 

@@ -5,6 +5,7 @@ import { normalizeDisplayName } from "@/lib/display-name";
 
 import { getPool } from "./db";
 import { emailVerificationRequired } from "./env";
+import { googleLoginEnabled } from "./google-login";
 import { escapeHtml, sendMail } from "./mail";
 import { SESSION_POLICY } from "./session-policy";
 
@@ -13,12 +14,13 @@ import { SESSION_POLICY } from "./session-policy";
  * - E-mail e senha, com redefinição de senha por e-mail.
  * - Confirmação de e-mail: SEMPRE em produção (NORTH_ENV, DEC-015/A2.6); no local, segue
  *   AUTH_REQUIRE_EMAIL_VERIFICATION.
- * - Google opcional: só é ativado quando GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET existem.
+ * - Google: DESLIGADO até o 18+ cobrir o OAuth (A2.8/A3.11), mesmo com as chaves no .env.
  * - Sessão em cookie httpOnly; o servidor valida com `auth.api.getSession({ headers })`.
  */
 const env = (name: string) => process.env[name]?.trim() || undefined;
 
-export const googleEnabled = Boolean(env("GOOGLE_CLIENT_ID") && env("GOOGLE_CLIENT_SECRET"));
+/** A2.8: liberação no código (google-login.ts) E chaves no ambiente. Hoje: false. */
+export const googleEnabled = googleLoginEnabled();
 
 function emailLayout(title: string, body: string, url: string, cta: string) {
   const safeUrl = escapeHtml(url);
