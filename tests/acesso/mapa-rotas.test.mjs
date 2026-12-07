@@ -73,11 +73,18 @@ function matriz(mapa) {
   const inicio = mapa.indexOf("## Matriz principal");
   assert.ok(inicio >= 0, "seção 'Matriz principal' não encontrada");
   const fim = mapa.indexOf("\n## ", inicio + 5);
-  return mapa.slice(inicio, fim < 0 ? undefined : fim).split("\n").filter((l) => l.startsWith("|"));
+  return mapa
+    .slice(inicio, fim < 0 ? undefined : fim)
+    .split("\n")
+    .filter((l) => l.startsWith("|"));
 }
 
 const ESTADOS = ["V", "S18", "SUS", "OK", "B→A", "ADM", "ADM+MFA"];
-const celulas = (linha) => linha.split("|").slice(1, -1).map((c) => c.trim());
+const celulas = (linha) =>
+  linha
+    .split("|")
+    .slice(1, -1)
+    .map((c) => c.trim());
 
 test("matriz A0.3: cabeçalho com os 7 estados e nenhuma célula vazia", () => {
   const linhas = matriz(readFileSync(MAPA, "utf8"));
@@ -88,7 +95,10 @@ test("matriz A0.3: cabeçalho com os 7 estados e nenhuma célula vazia", () => {
   for (const linha of dados) {
     const c = celulas(linha);
     assert.equal(c.length, cab.length, `linha com número errado de colunas: ${c[0]}`);
-    assert.ok(c.every((x) => x.length > 0), `célula vazia na linha ${c[0]}`);
+    assert.ok(
+      c.every((x) => x.length > 0),
+      `célula vazia na linha ${c[0]}`,
+    );
   }
 });
 

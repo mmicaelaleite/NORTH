@@ -64,3 +64,34 @@ test("A2.1 o nome não é derivado do e-mail", async () => {
   assert.equal(name, "Nome Escolhido");
   assert.ok(!u.email.startsWith(name));
 });
+
+test("A2.2 o navegador não muda estado da conta, 18+ nem papel pelo update-user do login", async () => {
+  const u = await signUp("campos", "Campos Teste");
+  const antes = (await admin.query("select * from north_account_state where user_id = $1", [u.id]))
+    .rows[0];
+  assert.ok(antes, "a conta nova deveria ter estado");
+  const r = await u.b.request("/api/auth/update-user", {
+    method: "POST",
+    body: {
+      name: "Novo Nome",
+      account_status: "suspended",
+      accountStatus: "suspended",
+      age_status: "VERIFIED",
+      ageStatus: "VERIFIED",
+      adult_verified: true,
+      role: "admin",
+      emailVerified: true,
+    },
+  });
+  await r.text();
+  const depois = (await admin.query("select * from north_account_state where user_id = $1", [u.id]))
+    .rows[0];
+  assert.equal(depois.account_status, antes.account_status);
+  assert.equal(depois.age_status, antes.age_status);
+  assert.equal(depois.updated_at.getTime(), antes.updated_at.getTime());
+  const conta = (await admin.query(`select "emailVerified" from "user" where id = $1`, [u.id]))
+    .rows[0];
+  assert.equal(conta.emailVerified, false, "emailVerified não pode vir do navegador");
+  // o nome de exibição continua o do perfil (fonte única), mesmo se o name do login mudar
+  assert.equal(await profileName(u.id), "Campos Teste");
+});
