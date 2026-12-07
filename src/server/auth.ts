@@ -92,6 +92,23 @@ export const auth = betterAuth({
   },
 });
 
+/** Conta da sessão atual (validada no servidor), com o e-mail confirmado ou não; null sem sessão. */
+export async function sessionAccount(request: Request): Promise<{
+  id: string;
+  email: string;
+  name: string;
+  emailVerified: boolean;
+} | null> {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session?.user) return null;
+  return {
+    id: session.user.id,
+    email: session.user.email,
+    name: session.user.name,
+    emailVerified: Boolean(session.user.emailVerified),
+  };
+}
+
 /** Usuário da sessão atual (validada no servidor) ou null. */
 export async function sessionUser(
   request: Request,

@@ -10,8 +10,8 @@
 | §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | |
 | §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | A1.1 `703706f`; A1.2 `f68f429` |
 | §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 `d02b3f8` (mapa) |
-| §1.1 P1 | Status de conta | A2.2 | A2.2 (hash no PROGRESSO) |
-| §1.1 P1 | Papéis e permissões | A2.3 | |
+| §1.1 P1 | Status de conta | A2.2 | A2.2 `144c22d` |
+| §1.1 P1 | Papéis e permissões | A2.3 | A2.3 (hash no PROGRESSO) |
 | §1.1 P1 | E-mail verificado | A2.6 | |
 | §1.1 P1 | Política de sessão | A2.5 | |
 | §1.1 P1 | Painel administrativo mínimo | A4.1–A4.5 | |
@@ -39,7 +39,7 @@
 | §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | A1.2 `f68f429`: campo `history` removido do servidor e do cliente |
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
 | §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | opções entregues: DEC-020 (aguarda decisão) |
-| §4.2 | 7 estados | A2.2, A3.1 | A2.2 (estados e transições; hash no PROGRESSO) |
+| §4.2 | 7 estados | A2.2, A3.1 | A2.2 `144c22d` (estados e transições) |
 | §4.3 | `AgeVerificationService` separado | A3.1 | |
 | §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | |
 | §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | |

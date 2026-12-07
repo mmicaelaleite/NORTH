@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { adminClient } from "../helpers/db.mjs";
 import { authRequest, browser, assertAppUp } from "../helpers/users.mjs";
+import { setRole } from "../../scripts/admin/papel.mjs";
 
 await assertAppUp();
 const admin = await adminClient();
@@ -94,4 +95,32 @@ test("A2.2 o navegador não muda estado da conta, 18+ nem papel pelo update-user
   assert.equal(conta.emailVerified, false, "emailVerified não pode vir do navegador");
   // o nome de exibição continua o do perfil (fonte única), mesmo se o name do login mudar
   assert.equal(await profileName(u.id), "Campos Teste");
+});
+
+test("A2.3 rota administrativa por chamada direta: visitante 401, user e support 403, admin 200", async () => {
+  const visitante = await browser().request("/api/admin/status");
+  assert.equal(visitante.status, 401);
+  await visitante.text();
+
+  const u = await signUp("papel", "Papel Teste");
+  const comoUser = await u.b.request("/api/admin/status");
+  assert.equal(comoUser.status, 403);
+  const corpo = await comoUser.json();
+  assert.deepEqual(Object.keys(corpo), ["error"]);
+
+  await setRole(admin, u.email, "support");
+  const comoSupport = await u.b.request("/api/admin/status");
+  assert.equal(comoSupport.status, 403);
+  await comoSupport.text();
+
+  await setRole(admin, u.email, "admin");
+  const comoAdmin = await u.b.request("/api/admin/status");
+  assert.equal(comoAdmin.status, 200);
+  assert.deepEqual(await comoAdmin.json(), { ok: true });
+
+  // papel admin não vale com a conta suspensa (e a suspensão encerra a sessão)
+  await admin.query("select north_account_set_status($1, 'suspended', 'admin_suspend')", [u.id]);
+  const suspenso = await u.b.request("/api/admin/status");
+  assert.equal(suspenso.status, 401);
+  await suspenso.text();
 });

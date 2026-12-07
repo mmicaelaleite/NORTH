@@ -36,6 +36,7 @@ A classe **conta** é um detalhamento meu: o plano fala em pública/privada/admi
 | `GET /api/history` | `src/routes/api/history.ts` | Sem sessão: **200** `{"account":null,"messages":[]}`. Com sessão: e-mail da conta + 200 mensagens mais recentes (RLS). | Lê (`withUser`). | Não. | **privada** | Contrato de API privada: sem sessão **401** (A1.3); depois da A2.4, conta não ativa ou sem 18+ → 403. O navegador passa a tratar o 401 mostrando a entrada, sem erro na tela. |
 | `GET /api/voice-config` | `src/routes/api/voice-config.ts` | **200** para qualquer um: `{"opening": "<frase de abertura da voz>"}`, tirada do módulo de persona de voz. | Não. | Não. | **privada** (DEC-019) | Ver a seção "Decisão da voz" abaixo. Aplicado na A1.5. |
 | `GET /api/auth-options` | `src/routes/api/auth-options.ts` | **200** `{"google": false}` (hoje sem Google). | Não. | Não. | **pública** | A tela de login precisa saber, antes de existir sessão, quais formas de entrar estão ligadas. Não expõe segredo. A partir da A2.8, só diz `true` quando o Google estiver liberado **e** sob o 18+. |
+| `GET /api/admin/status` | `src/routes/api/admin/status.ts` (A2.3) | Porta da área administrativa: guarda central com papel `admin`; responde só `{"ok":true}`. Sem sessão 401; `user`/`support` 403. | Não. | Não. | **administrativa** | O segundo fator (MFA) passa a ser exigido aqui na A4.1; as ações sobre contas entram na A4.2. Não devolve dado de usuário. |
 | `/api/auth/*` | `src/routes/api/auth/$.ts` → Better Auth 1.7.29 | Todas as rotas do login. Detalhe por grupo na tabela seguinte. | Conta, sessão, credenciais (tabelas do Better Auth). | Não. | **pública** ou **conta**, por grupo (tabela seguinte) | Cada endpoint tem a sua classe; os perigosos ficam **desligado**. |
 
 ### `/api/auth/*` por grupo (endpoints existentes no Better Auth 1.7.29 instalado)
@@ -145,7 +146,7 @@ Toda resposta de recusa é curta, sem dizer o motivo técnico (regra 11), e nunc
 | 24 | `POST /api/account/deletion` (A5.4) | 401 | 200 · marca `deletion_requested` + revoga sessões · nenhum `DELETE` | idem | idem | B não pede exclusão de A (o id vem só da sessão) | idem (própria) | idem (própria) | não existe |
 | 25 | `POST /api/age-verification/challenge` / `complete` (A3.3) | 200 com limite; nenhum documento guardado; adaptador de teste recusado em `NORTH_ENV=production` | — | — | — | — | — | — | não existe |
 | 26 | `GET /api/age-verification/status` | só o próprio desafio | — | — | — | o desafio de A consultado por B → 404 | — | — | não existe |
-| 27 | `/api/admin/users/*` (A4.2) | 401 | 403 | 403 | 403 | 403 | **403** | 200; nunca devolve mensagem, memória ou conversa | não existe |
+| 27 | `GET /api/admin/status` (A2.3) e `/api/admin/users/*` (A4.2) | 401 | 403 | 403 | 403 | 403 | **403** | 200; nunca devolve mensagem, memória ou conversa | `status`: V 401; `user`/`support` 403; admin 200 (MFA só na A4.1). `users/*`: não existe |
 | 28 | Ação administrativa crítica sem confirmação explícita no pedido | 401 | 403 | 403 | 403 | 403 | 403 | 400 (pede confirmação) e não executa nada | não existe |
 | 29 | Fila de revisão 18+ (A3.8/A4.3) | 401 | 403 | 403 | 403 | 403 | 403 | 200 (papel exato na A4.3) | não existe |
 | 30 | Página `/admin` (A4.5) | vai para `/auth` | não aparece; API 403 | idem | idem | idem | não aparece / pede o 2º fator | 200 | não existe |
