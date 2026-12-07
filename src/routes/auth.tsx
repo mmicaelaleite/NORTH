@@ -1,16 +1,23 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 
-import { AgeCheck } from "@/components/north/AgeCheck";
-import { Logo } from "@/components/north/Logo";
-import { REVIEW_STORAGE_KEY, stepFromSignUpError, type AgeStep } from "@/lib/age-step";
+import { GoogleButton } from "@/components/north/GoogleButton";
+import { FIELD, LABEL, MAIN, PRIMARY, QUIET, TITLE } from "@/components/north/login-ui";
+import { LoginToast } from "@/components/north/LoginToast";
+import { Wordmark } from "@/components/north/Wordmark";
+import { ReactiveEclipse } from "@/components/north/ReactiveEclipse";
+import { useLoginStage } from "@/components/north/useLoginStage";
+import { useResendVerification } from "@/components/north/useResendVerification";
+import { REVIEW_STORAGE_KEY } from "@/lib/age-step";
 import { authClient } from "@/lib/auth-client";
-import { DISPLAY_NAME_MAX, normalizeDisplayName } from "@/lib/display-name";
 import {
-  accountSuspendedMessage,
-  attemptsLeftMessage,
-  deviceBlockedMessage,
-} from "@/lib/login-block-messages";
+  feedbackBeforeSubmit,
+  feedbackFromError,
+  feedbackFromVerifyError,
+  GOOGLE_SOON_FEEDBACK,
+  MIN_PASSWORD,
+  VERIFIED_FEEDBACK,
+} from "@/lib/login-feedback";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -33,71 +40,51 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "entrar" | "criar" | "recuperar" | "nova-senha";
+/** Fases do /auth. O cadastro (com a verificação 18+) fica em /criar-conta. */
+type Mode = "entrar" | "recuperar" | "nova-senha" | "dentro";
 
-const MIN_PASSWORD = 6;
+/** Tempo para o eclipse "abrir" antes de levar a pessoa para a conversa. */
+const ENTER_DELAY_MS = 850;
 
-type AuthError = { code?: string; message?: string; status?: number } | null | undefined;
+const INTRO: Record<Mode, { title: string; text: string }> = {
+  entrar: { title: "Bom te ver.", text: "Entre para continuar a conversa." },
+  recuperar: {
+    title: "Vamos recuperar.",
+    text: "Me diz o seu e-mail e eu te mando um link para criar uma nova senha.",
+  },
+  "nova-senha": { title: "Senha nova.", text: "Escolha uma nova senha para a sua conta." },
+  dentro: {
+    title: "Que bom ter você aqui.",
+    text: "A conversa abre em seguida, do ponto em que você parou.",
+  },
+};
 
-/** Traduz os erros do login para o tom da North. */
-function friendlyAuthError(error: AuthError | unknown): string {
-  const e = (error ?? {}) as {
-    code?: string;
-    message?: string;
-    status?: number;
-    suspendedUntil?: unknown;
-    blockedUntil?: unknown;
-    attemptsLeft?: unknown;
-  };
-  const text = `${e.code ?? ""} ${e.message ?? ""}`.toLowerCase();
-  if (e.code === "ACCOUNT_SUSPENDED") return accountSuspendedMessage(e.suspendedUntil);
-  if (e.code === "DEVICE_BLOCKED") return deviceBlockedMessage(e.blockedUntil);
-  const left = attemptsLeftMessage(e.attemptsLeft);
-  if (text.includes("invalid_email_or_password") || text.includes("invalid email or password"))
-    return `E-mail ou senha não conferem. Confere e tenta de novo?${left ? ` ${left}` : ""}`;
-  if (text.includes("email_not_verified") || text.includes("email not verified"))
-    return "Falta confirmar o seu e-mail. Procura a mensagem que eu te mandei (vale olhar o spam).";
-  if (text.includes("user_already_exists") || text.includes("already exists"))
-    return "Esse e-mail já tem conta. É só entrar — ou recuperar a senha, se precisar.";
-  if (text.includes("invalid_name") || text.includes("nome inválido"))
-    return `Me conta como você quer que eu te chame (até ${DISPLAY_NAME_MAX} caracteres).`;
-  if (text.includes("password_too_short") || text.includes("too short"))
-    return `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`;
-  if (text.includes("invalid_token") || text.includes("invalid token"))
-    return "Esse link de nova senha expirou ou já foi usado. Peça outro, por favor.";
-  if (e.status === 429 || text.includes("too many"))
-    return "Muitas tentativas em pouco tempo. Espera um minutinho e tenta de novo.";
-  if (text.includes("failed to fetch") || text.includes("network"))
-    return "Não consegui falar com o servidor agora. Confere a internet e tenta de novo?";
-  return "Não consegui completar agora. Tenta de novo?";
-}
+const SUBMIT: Record<Exclude<Mode, "dentro">, string> = {
+  entrar: "Entrar",
+  recuperar: "Enviar link",
+  "nova-senha": "Salvar nova senha",
+};
 
 function AuthPage() {
   const navigate = useNavigate();
+  const stage = useLoginStage();
+  const { show, run, keystroke, focusField } = stage;
   const [mode, setMode] = useState<Mode>("entrar");
   const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<"email" | "password" | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [resetToken, setResetToken] = useState<string | null>(null);
-  // A3.7: verificação 18+ antes do cadastro (métodos vêm do servidor).
-  const [ageMethods, setAgeMethods] = useState<string[]>([]);
-  const [ageStep, setAgeStep] = useState<AgeStep>("start");
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const verify = useResendVerification(stage);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Quais formas de entrar estão ativas neste ambiente (o Google só aparece se estiver configurado).
     void fetch("/api/auth-options", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : { google: false }))
-      .then((options: { google?: boolean; ageMethods?: unknown }) => {
-        setGoogleEnabled(Boolean(options.google));
-        setAgeMethods(
-          Array.isArray(options.ageMethods)
-            ? options.ageMethods.filter((m): m is string => typeof m === "string")
-            : [],
-        );
-      })
+      .then((options: { google?: boolean }) => setGoogleEnabled(Boolean(options.google)))
       .catch(() => setGoogleEnabled(false));
   }, []);
 
@@ -107,237 +94,252 @@ function AuthPage() {
     if (params.get("modo") === "nova-senha") {
       setMode("nova-senha");
       setResetToken(params.get("token"));
-      if (params.get("error")) setMessage(friendlyAuthError({ code: params.get("error") ?? "" }));
+      if (params.get("error")) show(feedbackFromError({ code: params.get("error") ?? "" }));
       return;
     }
-    // A3.8: quem pediu revisão do 18+ volta direto para a tela da verificação.
-    if (window.localStorage.getItem(REVIEW_STORAGE_KEY)) setMode("criar");
+    // O link de confirmação de e-mail volta para /auth?modo=email-confirmado (ou &error=…).
+    if (params.get("modo") === "email-confirmado") {
+      window.history.replaceState(null, "", "/auth");
+      const error = params.get("error");
+      if (error) {
+        setNeedsVerify(true);
+        show(feedbackFromVerifyError(error));
+        return;
+      }
+      void authClient.getSession().then(({ data }) => {
+        if (!data?.session) {
+          show({ kind: "ok", mood: "attn", text: "E-mail confirmado. Agora é só entrar." });
+          return;
+        }
+        setMode("dentro");
+        show(VERIFIED_FEEDBACK);
+        window.setTimeout(() => void navigate({ to: "/" }), ENTER_DELAY_MS);
+      });
+      return;
+    }
+    // A3.8: quem pediu revisão do 18+ volta direto para a verificação (agora no /criar-conta).
+    if (window.localStorage.getItem(REVIEW_STORAGE_KEY)) {
+      void navigate({ to: "/criar-conta" });
+      return;
+    }
     void authClient.getSession().then(({ data }) => {
       if (data?.session) void navigate({ to: "/" });
     });
-  }, [navigate]);
+  }, [navigate, show]);
 
   function switchMode(next: Mode) {
     setMode(next);
-    setMessage(null);
     setPassword("");
+    setInvalid(null);
+    focusField("idle");
   }
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage(null);
+  function backToEntrar() {
+    window.history.replaceState(null, "", "/auth");
+    switchMode("entrar");
+  }
 
-    try {
-      if (mode === "criar") {
-        // A2.1: o nome é o que a pessoa digitou (nunca o começo do e-mail).
-        const displayName = normalizeDisplayName(name);
-        if (!displayName) throw { code: "INVALID_NAME" };
-        const { data, error } = await authClient.signUp.email({
-          email,
-          password,
-          name: displayName,
-          callbackURL: "/",
-        });
-        if (error) throw error;
-        if (data?.token) {
-          // Sem confirmação de e-mail obrigatória: a conta já está ativa e a sessão aberta.
-          void navigate({ to: "/" });
+  /** Entrou: o eclipse abre (clarão), um pop-up confirma e a conversa abre logo depois. */
+  function enter() {
+    setMode("dentro");
+    show({ kind: "ok", mood: "ok", text: "Tudo certo. Abrindo a sua conversa…" });
+    window.setTimeout(() => void navigate({ to: "/" }), ENTER_DELAY_MS);
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (mode === "dentro") return;
+
+    // Conferência local primeiro: campo vazio ou e-mail incompleto nem vai ao servidor.
+    const check = feedbackBeforeSubmit({
+      email: mode === "nova-senha" ? undefined : email,
+      password: mode === "recuperar" ? undefined : password,
+    });
+    if (check) {
+      const field = /e-mail/i.test(check.text) ? "email" : "password";
+      setInvalid(field);
+      show(check);
+      (field === "email" ? emailRef : passwordRef).current?.focus();
+      return;
+    }
+    setInvalid(null);
+
+    void run(async () => {
+      if (mode === "entrar") {
+        const { error } = await authClient.signIn.email({ email: email.trim(), password });
+        if (error) {
+          setPassword("");
+          const feedback = feedbackFromError(error);
+          // Conta esperando confirmação: aparece o "reenviar" logo abaixo.
+          if (feedback.kind === "info") setNeedsVerify(true);
+          show(feedback);
           return;
         }
-        setMessage("Conta criada. Confirme o e-mail que acabei de te mandar para continuar.");
-      } else if (mode === "entrar") {
-        const { error } = await authClient.signIn.email({ email, password });
-        if (error) throw error;
-        void navigate({ to: "/" });
+        enter();
       } else if (mode === "recuperar") {
         const { error } = await authClient.requestPasswordReset({
-          email,
+          email: email.trim(),
           redirectTo: `${window.location.origin}/auth?modo=nova-senha`,
         });
-        if (error) throw error;
+        if (error) return show(feedbackFromError(error));
         // Mesma resposta exista ou não a conta — não revela quais e-mails estão cadastrados.
-        setMessage(
-          "Se esse e-mail tiver conta, você vai receber um link para criar uma nova senha.",
-        );
+        show({
+          kind: "ok",
+          mood: "attn",
+          text: "Se esse e-mail tiver conta, você vai receber um link para criar uma nova senha.",
+        });
+        backToEntrar();
       } else {
-        if (!resetToken) throw { code: "INVALID_TOKEN" };
+        if (!resetToken) return show(feedbackFromError({ code: "INVALID_TOKEN" }));
         const { error } = await authClient.resetPassword({
           newPassword: password,
           token: resetToken,
         });
-        if (error) throw error;
-        setMessage("Senha atualizada. Agora é só entrar com a nova senha.");
-        setTimeout(() => {
-          window.history.replaceState(null, "", "/auth");
-          switchMode("entrar");
-        }, 1200);
+        if (error) return show(feedbackFromError(error));
+        show({
+          kind: "ok",
+          mood: "attn",
+          text: "Senha atualizada. Agora é só entrar com a nova senha.",
+        });
+        backToEntrar();
       }
-    } catch (error) {
-      // A3.5/A3.7: cadastro recusado por falta de confirmação de idade → volta para a verificação.
-      const ageStepAfter =
-        mode === "criar" ? stepFromSignUpError((error as { code?: unknown } | null)?.code) : null;
-      if (ageStepAfter) setAgeStep(ageStepAfter);
-      else setMessage(friendlyAuthError(error));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
-  async function handleGoogle() {
-    setBusy(true);
-    setMessage(null);
-    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/" });
-    if (error) {
-      setBusy(false);
-      setMessage("Não consegui entrar com o Google agora. Tenta pelo e-mail?");
-    }
-    // Sem erro: o navegador é redirecionado para o Google.
+  function handleGoogle() {
+    if (!googleEnabled) return show(GOOGLE_SOON_FEEDBACK);
+    void run(async () => {
+      const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+      if (error)
+        show({
+          kind: "err",
+          mood: "err",
+          text: "Não consegui entrar com o Google agora. Tenta pelo e-mail?",
+        });
+      // Sem erro: o navegador é redirecionado para o Google.
+    });
   }
 
-  // A3.7: no cadastro, o formulário (e o Google) só aparecem depois da maioridade confirmada.
-  const ageGate = mode === "criar" && ageStep !== "verified";
-  const showPassword = mode !== "recuperar";
-  const showEmail = mode !== "nova-senha";
-  const intro: Record<Mode, string> = {
-    entrar: "Entre para que a sua conversa e a sua jornada fiquem guardadas só para você.",
-    criar: "Crie sua conta para que a North lembre do que importa — e só para você.",
-    recuperar: "Me diz o seu e-mail e eu te mando um link para criar uma nova senha.",
-    "nova-senha": "Escolha uma nova senha para a sua conta.",
-  };
-  const submitLabel: Record<Mode, string> = {
-    entrar: "Entrar",
-    criar: "Criar minha conta",
-    recuperar: "Enviar link",
-    "nova-senha": "Salvar nova senha",
-  };
+  const intro = INTRO[mode];
+  const locked = stage.busy || mode === "dentro";
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="panel w-full max-w-sm rounded-3xl px-7 py-9">
-        <div className="mb-7 flex flex-col items-center gap-4 text-center">
-          <Logo size={44} showWordmark={false} />
-          <p className="text-sm leading-relaxed text-muted-foreground">{intro[mode]}</p>
-        </div>
+    <main className={MAIN}>
+      <LoginToast toast={stage.toast} onClose={stage.dismiss} />
 
-        {ageGate && <AgeCheck methods={ageMethods} step={ageStep} onStep={setAgeStep} />}
+      <ReactiveEclipse
+        mood={stage.mood}
+        look={stage.look}
+        pulse={stage.pulse}
+        shake={stage.shake}
+      />
 
-        {googleEnabled && !ageGate && (mode === "entrar" || mode === "criar") && (
+      <Wordmark as="p" centered className="mt-7 text-sm" />
+
+      <section key={mode} className="nx-phase mt-8 w-full max-w-sm">
+        <header className="mb-8 text-center">
+          <h1 className={TITLE}>{intro.title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{intro.text}</p>
+        </header>
+
+        {mode !== "dentro" && (
           <>
-            <button
-              type="button"
-              onClick={handleGoogle}
-              disabled={busy}
-              className="mb-5 w-full rounded-full border border-border bg-foreground/[0.04] px-5 py-3 text-sm text-foreground transition-colors hover:bg-foreground/[0.08] disabled:opacity-50"
-            >
-              Continuar com o Google
-            </button>
+            {mode === "entrar" && (
+              <GoogleButton onClick={handleGoogle} disabled={locked} available={googleEnabled} />
+            )}
 
-            <div className="mb-5 flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              ou com e-mail
-              <span className="h-px flex-1 bg-border" />
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {mode !== "nova-senha" && (
+                <div>
+                  <label htmlFor="auth-email" className={LABEL}>
+                    E-mail
+                  </label>
+                  <input
+                    ref={emailRef}
+                    id="auth-email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder="voce@exemplo.com"
+                    value={email}
+                    aria-invalid={invalid === "email"}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (invalid === "email") setInvalid(null);
+                      keystroke();
+                    }}
+                    onFocus={() => focusField("attn")}
+                    onBlur={() => focusField("idle")}
+                    className={FIELD}
+                  />
+                </div>
+              )}
+              {mode !== "recuperar" && (
+                <div>
+                  <label htmlFor="auth-password" className={LABEL}>
+                    {mode === "nova-senha" ? "Nova senha" : "Senha"}
+                  </label>
+                  <input
+                    ref={passwordRef}
+                    id="auth-password"
+                    type="password"
+                    autoComplete={mode === "entrar" ? "current-password" : "new-password"}
+                    minLength={MIN_PASSWORD}
+                    value={password}
+                    aria-invalid={invalid === "password"}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (invalid === "password") setInvalid(null);
+                      keystroke();
+                    }}
+                    onFocus={() => focusField("shy")}
+                    onBlur={() => focusField("idle")}
+                    className={FIELD}
+                  />
+                </div>
+              )}
+              <div className="pt-2">
+                <button type="submit" disabled={locked} aria-busy={stage.busy} className={PRIMARY}>
+                  {stage.busy ? "Um instante…" : SUBMIT[mode]}
+                </button>
+              </div>
+            </form>
+
+            <div className="mt-6 flex flex-col items-center gap-1">
+              {mode === "entrar" ? (
+                <>
+                  {needsVerify && (
+                    <button
+                      type="button"
+                      onClick={() => verify.resend(email)}
+                      disabled={stage.busy || verify.cooldown > 0}
+                      className={`${QUIET} nx-phase mb-1 text-primary hover:text-[#fbf3dc] disabled:text-muted-foreground`}
+                    >
+                      {verify.label}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => switchMode("recuperar")} className={QUIET}>
+                    Esqueci minha senha
+                  </button>
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Ainda não tem conta?{" "}
+                    <Link
+                      to="/criar-conta"
+                      className="font-medium text-primary underline-offset-4 transition-colors hover:text-[#fbf3dc] hover:underline focus-visible:underline focus-visible:outline-none"
+                    >
+                      Criar conta
+                    </Link>
+                  </p>
+                </>
+              ) : (
+                <button type="button" onClick={backToEntrar} className={QUIET}>
+                  Voltar para entrar
+                </button>
+              )}
             </div>
           </>
         )}
-
-        {mode === "criar" && ageStep === "verified" && (
-          <p
-            className="mb-3 text-center text-xs leading-relaxed text-muted-foreground"
-            data-age-step="verified"
-          >
-            Pronto, maioridade confirmada. Agora é só criar a sua conta.
-          </p>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3" hidden={ageGate}>
-          {mode === "criar" && (
-            <input
-              type="text"
-              required
-              maxLength={DISPLAY_NAME_MAX}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Como você quer que eu te chame?"
-              autoComplete="nickname"
-              className="w-full rounded-2xl border border-border bg-transparent px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:shadow-[var(--shadow-glow)]"
-            />
-          )}
-          {showEmail && (
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Seu e-mail"
-              autoComplete="email"
-              className="w-full rounded-2xl border border-border bg-transparent px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:shadow-[var(--shadow-glow)]"
-            />
-          )}
-          {showPassword && (
-            <input
-              type="password"
-              required
-              minLength={MIN_PASSWORD}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === "nova-senha" ? "Nova senha" : "Sua senha"}
-              autoComplete={mode === "entrar" ? "current-password" : "new-password"}
-              className="w-full rounded-2xl border border-border bg-transparent px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:shadow-[var(--shadow-glow)]"
-            />
-          )}
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground transition-all hover:shadow-[var(--shadow-glow)] disabled:opacity-50"
-          >
-            {submitLabel[mode]}
-          </button>
-        </form>
-
-        {message && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="mt-4 text-center text-xs leading-relaxed text-muted-foreground"
-          >
-            {message}
-          </p>
-        )}
-
-        <div className="mt-6 flex flex-col items-center gap-2 text-xs text-muted-foreground">
-          {mode === "entrar" && (
-            <>
-              <button
-                type="button"
-                onClick={() => switchMode("recuperar")}
-                className="transition-colors hover:text-foreground"
-              >
-                Esqueci minha senha
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode("criar")}
-                className="transition-colors hover:text-foreground"
-              >
-                Ainda não tenho conta
-              </button>
-            </>
-          )}
-          {(mode === "criar" || mode === "recuperar" || mode === "nova-senha") && (
-            <button
-              type="button"
-              onClick={() => {
-                window.history.replaceState(null, "", "/auth");
-                switchMode("entrar");
-              }}
-              className="transition-colors hover:text-foreground"
-            >
-              Já tenho conta
-            </button>
-          )}
-        </div>
-      </div>
+      </section>
     </main>
   );
 }

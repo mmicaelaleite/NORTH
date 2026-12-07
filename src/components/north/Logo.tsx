@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/north/Wordmark";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {
@@ -75,9 +76,7 @@ export function Logo({ size = 40, className, showWordmark = true, lively = false
           </g>
         </g>
       </svg>
-      {showWordmark && (
-        <span className="font-tech text-sm text-foreground">NORTH</span>
-      )}
+      {showWordmark && <Wordmark className="text-sm" />}
     </div>
   );
 }

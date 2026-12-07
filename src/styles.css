@@ -396,6 +396,221 @@
   animation: shimmer-text 2.4s linear infinite;
 }
 
+/* ───────── Login: eclipse reativo (proposta A · Coroa viva) ─────────
+   Mesmo desenho do Logo; o humor vem da classe nx-m-* no wrapper. */
+.nx-ec svg * {
+  transform-origin: 50% 50%;
+}
+.nx-ec .nx-cor {
+  transition:
+    transform 1s var(--ease-soft),
+    opacity 1s,
+    filter 1s;
+}
+.nx-ec .nx-b1 {
+  animation: nx-br 5.5s ease-in-out infinite;
+}
+.nx-ec .nx-b2 {
+  animation: nx-br 7.5s ease-in-out infinite reverse;
+}
+.nx-ec .nx-rim {
+  animation: nx-sp 16s linear infinite;
+}
+.nx-ec .nx-orb {
+  animation: nx-sp 9s linear infinite;
+  transition: opacity 0.6s;
+}
+.nx-ec .nx-drift {
+  animation: nx-dr 11s ease-in-out infinite;
+}
+.nx-ec .nx-look {
+  transition: transform 0.9s var(--ease-soft);
+}
+.nx-ec .nx-disc {
+  transition: transform 0.7s var(--ease-soft);
+}
+.nx-halo {
+  position: absolute;
+  inset: -60px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(242, 196, 106, 0.16), transparent 62%);
+  transition:
+    opacity 1s,
+    transform 1.2s var(--ease-soft);
+}
+.nx-halo > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: nx-hb 6s ease-in-out infinite;
+}
+.nx-flash,
+.nx-rip {
+  opacity: 0;
+}
+.nx-rip0 .nx-rip {
+  animation: nx-rp0 0.7s ease-out;
+}
+.nx-rip1 .nx-rip {
+  animation: nx-rp1 0.7s ease-out;
+}
+
+/* humores */
+.nx-m-attn .nx-cor {
+  transform: scale(1.08);
+}
+.nx-m-attn .nx-orb {
+  animation-duration: 4s;
+}
+.nx-m-shy .nx-cor {
+  transform: scale(0.94);
+  opacity: 0.55;
+}
+.nx-m-shy .nx-orb {
+  opacity: 0.25;
+}
+.nx-m-shy .nx-disc {
+  transform: translateY(1.2px) scale(1.03);
+}
+.nx-m-think .nx-rim {
+  animation-duration: 1.3s;
+}
+.nx-m-think .nx-orb {
+  animation-duration: 1.1s;
+}
+.nx-m-think .nx-cor {
+  animation: nx-pu 1.1s ease-in-out infinite;
+}
+.nx-m-read .nx-rim {
+  animation-duration: 3s;
+}
+.nx-m-read .nx-orb {
+  animation-duration: 2.2s;
+}
+.nx-m-read .nx-cor {
+  transform: scale(1.04);
+  animation: nx-pu 2.2s ease-in-out infinite;
+}
+.nx-m-err .nx-cor {
+  transform: scale(0.88);
+  opacity: 0.45;
+  filter: saturate(0.35);
+}
+.nx-m-err .nx-orb {
+  opacity: 0;
+}
+.nx-sk0 .nx-shake {
+  animation: nx-sh0 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.nx-sk1 .nx-shake {
+  animation: nx-sh1 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.nx-m-err + .nx-halo,
+.nx-m-wait + .nx-halo {
+  opacity: 0.45;
+  transform: scale(0.9);
+}
+.nx-m-wait .nx-cor {
+  transform: scale(0.84);
+  opacity: 0.5;
+}
+.nx-m-wait .nx-b1,
+.nx-m-wait .nx-b2 {
+  animation-duration: 12s;
+}
+.nx-m-wait .nx-orb {
+  animation-duration: 24s;
+  opacity: 0.4;
+}
+.nx-m-ok .nx-cor {
+  transform: scale(1.3);
+}
+.nx-m-ok .nx-orb {
+  animation-duration: 0.9s;
+}
+.nx-m-ok .nx-flash {
+  animation: nx-fl 1.5s var(--ease-soft) forwards;
+}
+.nx-m-ok + .nx-halo {
+  transform: scale(1.35);
+}
+
+@keyframes nx-br {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@keyframes nx-sp {
+  to { transform: rotate(360deg); }
+}
+@keyframes nx-pu {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+@keyframes nx-dr {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(0.5px, -0.4px); }
+  66% { transform: translate(-0.4px, 0.3px); }
+}
+@keyframes nx-hb {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.8; }
+}
+@keyframes nx-sh0 {
+  20% { transform: translateX(-2.2px); }
+  40% { transform: translateX(1.8px); }
+  60% { transform: translateX(-1.1px); }
+  80% { transform: translateX(0.5px); }
+}
+@keyframes nx-sh1 {
+  20% { transform: translateX(-2.2px); }
+  40% { transform: translateX(1.8px); }
+  60% { transform: translateX(-1.1px); }
+  80% { transform: translateX(0.5px); }
+}
+@keyframes nx-fl {
+  0% { opacity: 0.9; transform: scale(0.6); }
+  100% { opacity: 0; transform: scale(9); }
+}
+@keyframes nx-rp0 {
+  0% { opacity: 0.45; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+@keyframes nx-rp1 {
+  0% { opacity: 0.45; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+/* Módulo Respirar: o eclipse cresce ao inspirar e recolhe ao soltar (duração vem do componente) */
+.nx-breath {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  will-change: transform;
+}
+
+/* Login: pop-up (toast) e troca de fase */
+.nx-toast {
+  animation: nx-tin 0.45s var(--ease-soft) both;
+}
+.nx-toast[data-leaving] {
+  animation: nx-tout 0.3s ease-in both;
+}
+.nx-phase {
+  animation: nx-up 0.5s var(--ease-soft) both;
+}
+@keyframes nx-tin {
+  from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nx-tout {
+  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+@keyframes nx-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
 
 
 @media (prefers-reduced-motion: reduce) {
@@ -413,5 +628,15 @@
   .animate-scan {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+  /* Login: eclipse fica parado e só muda de humor por cor/escala, sem giro nem tremor. */
+  .nx-ec *,
+  .nx-halo,
+  .nx-halo > i,
+  .nx-toast,
+  .nx-phase,
+  .nx-breath {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -21,3 +21,26 @@ describe("F1.1 saudações com o nome do perfil", () => {
     assert.ok(!all.includes("Mi."));
   });
 });
+
+describe("perfil progressivo: a primeira fala sai no tom da pessoa", () => {
+  it("sem tom, o jeito calmo de sempre", () => {
+    assert.deepEqual(welcomeFirst("Ana"), welcomeFirst("Ana", "calma"));
+  });
+  it("séria sem gíria nem emoji; solta com emoji; completamente solta com risada", () => {
+    const seria = welcomeFirst("Ana", "seria").join(" ");
+    assert.match(seria, /^Olá, Ana\./);
+    assert.doesNotMatch(seria, /\p{Extended_Pictographic}|kkk|tá|pra/u);
+    assert.match(welcomeFirst(null, "solta")[0], /🙂/);
+    assert.match(welcomeFirst(null, "bem_solta").join(" "), /kkkk/);
+    assert.match(welcomeBack("Ana", "seria")[0], /^Olá, Ana\./);
+  });
+  it("puxa assunto com um gosto, respeitando siglas", () => {
+    assert.ok(
+      welcomeFirst(null, "calma", "Fotografia").includes(
+        "Vi que você gosta de fotografia. Uma hora quero saber mais disso.",
+      ),
+    );
+    assert.match(welcomeFirst(null, "calma", "MPB").join(" "), /gosta de MPB/);
+    assert.equal(welcomeFirst(null, "calma", "Fotografia").length, 4);
+  });
+});

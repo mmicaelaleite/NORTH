@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, Wind, PencilLine, Sparkle } from "lucide-react";
+import { AccountStateNotice } from "@/components/north/AccountStateNotice";
 import { useConversation } from "@/components/north/ConversationContext";
 import { VoiceCall } from "@/components/north/VoiceCall";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,18 @@ const suggestions = [
 const STATUS = ["North está refletindo…", "Organizando seus pensamentos…", "Buscando clareza…"];
 
 export function Hero() {
-  const { value, setValue, messages, thinking, engaged, access, send, signOut } = useConversation();
+  const {
+    value,
+    setValue,
+    messages,
+    thinking,
+    engaged,
+    access,
+    send,
+    signOut,
+    sessionEnded,
+    endSession,
+  } = useConversation();
   const inputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [statusIndex, setStatusIndex] = useState(0);
@@ -139,30 +151,30 @@ export function Hero() {
         {access === "closed" && (
           <div className="animate-fade-up text-center">
             <p className="mx-auto max-w-md text-sm text-muted-foreground">
-              Para conversar com a North, entre na sua conta.
+              {sessionEnded
+                ? "Sua sessão terminou — por segurança, ela vence depois de um tempo. Entre de novo para continuar a conversa."
+                : "Para conversar com a North, entre na sua conta — ou crie a sua."}
             </p>
-            <Link
-              to="/auth"
-              className="font-tech mt-6 inline-block rounded-full border border-border bg-background/60 px-5 py-2 text-xs text-foreground backdrop-blur-sm transition-all hover:shadow-[var(--shadow-glow)]"
-            >
-              Entrar
-            </Link>
+            <div className="mt-6 flex items-center justify-center gap-3">
+              <Link
+                to="/criar-conta"
+                className="font-tech inline-block rounded-full bg-primary px-5 py-2 text-xs text-primary-foreground transition-all hover:shadow-[var(--shadow-glow)]"
+              >
+                Criar conta
+              </Link>
+              <Link
+                to="/auth"
+                className="font-tech inline-block rounded-full border border-border bg-background/60 px-5 py-2 text-xs text-foreground backdrop-blur-sm transition-all hover:shadow-[var(--shadow-glow)]"
+              >
+                Entrar
+              </Link>
+            </div>
           </div>
         )}
 
+        {/* A3.7: há sessão, mas a conversa não abre — a tela diz o porquê e o próximo passo. */}
         {access === "blocked" && (
-          <div className="animate-fade-up text-center">
-            <p className="mx-auto max-w-md text-sm text-muted-foreground">
-              Sua conta não está liberada para conversar agora. Se precisar, fale com a gente.
-            </p>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="font-tech mt-6 inline-block rounded-full border border-border bg-background/60 px-5 py-2 text-xs text-foreground backdrop-blur-sm transition-all hover:shadow-[var(--shadow-glow)]"
-            >
-              Sair
-            </button>
-          </div>
+          <AccountStateNotice onSignOut={() => void signOut()} onSessionEnded={endSession} />
         )}
       </div>
     </section>

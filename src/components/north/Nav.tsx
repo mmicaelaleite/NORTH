@@ -36,13 +36,21 @@ export function Nav() {
           ))}
         </nav>
         {account ? (
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="font-tech rounded-full border border-border bg-background/60 px-5 py-2 text-xs text-foreground backdrop-blur-sm transition-all hover:shadow-[var(--shadow-glow)]"
-          >
-            Sair
-          </button>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/boas-vindas"
+              className="font-tech text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Preferências
+            </Link>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="font-tech rounded-full border border-border bg-background/60 px-5 py-2 text-xs text-foreground backdrop-blur-sm transition-all hover:shadow-[var(--shadow-glow)]"
+            >
+              Sair
+            </button>
+          </div>
         ) : (
           <Link
             to="/auth"

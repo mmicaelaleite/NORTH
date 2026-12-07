@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { Wordmark } from "@/components/north/Wordmark";
+
 /**
  * Abertura em eclipse total: a escuridão domina, a coroa dourada
  * irrompe atrás do disco e a luz se dissolve na página.
@@ -23,7 +25,7 @@ export function LightIntro() {
         animation: "veil-out 1.7s var(--ease-soft) forwards",
       }}
     >
-      <div className="relative animate-light-rise">
+      <div className="relative flex flex-col items-center animate-light-rise">
         <svg width="200" height="200" viewBox="0 0 64 64" fill="none">
           <defs>
             <radialGradient id="intro-corona" cx="50%" cy="50%" r="50%">
@@ -52,9 +54,8 @@ export function LightIntro() {
           />
           <circle cx="18.5" cy="26" r="2.6" fill="oklch(0.99 0.05 88)" opacity="0.75" />
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center font-tech text-[0.6rem] text-foreground/60">
-          NORTH
-        </span>
+        {/* Regra da marca: o nome fica embaixo do símbolo, nunca dentro do disco. */}
+        <Wordmark centered className="mt-6 text-sm" />
       </div>
     </div>
   );

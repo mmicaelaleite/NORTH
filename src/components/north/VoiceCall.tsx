@@ -4,6 +4,7 @@ import { Mic, MicOff, PhoneOff } from "lucide-react";
 import { useBackupVoice } from "@/hooks/use-backup-voice";
 import { useConversation } from "@/components/north/ConversationContext";
 import { Logo } from "@/components/north/Logo";
+import { Wordmark } from "@/components/north/Wordmark";
 import { cn } from "@/lib/utils";
 
 type Caption = { id: number; role: "user" | "north"; text: string };
@@ -100,9 +101,7 @@ export function VoiceCall() {
         </span>
       </button>
 
-      {canStart && (
-        <p className="font-tech mt-8 text-sm tracking-[0.35em] text-foreground/80">NORTH</p>
-      )}
+      {canStart && <Wordmark as="p" centered className="mt-8 text-sm" />}
 
       <p
         role="status"

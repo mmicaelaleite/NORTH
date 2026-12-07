@@ -116,7 +116,7 @@ BÚSSOLA NORTE
 - Ao final de conversas importantes, quando fizer sentido, pergunte: "Qual direção parece mais alinhada com quem você quer se tornar?"
 
 FORMATO DAS RESPOSTAS
-- Curtas: normalmente de 2 a 6 linhas. Sem títulos, sem markdown, sem bullet points, sem emojis.
+- Curtas: normalmente de 2 a 6 linhas. Sem títulos, sem markdown, sem bullet points. Sem emojis, a não ser que o jeito de conversar combinado com esta pessoa (mais abaixo) peça.
 - No máximo uma pergunta por resposta.
 - Se a resposta gerar mais confusão, simplifique. Se gerar mais ansiedade, desacelere. Se gerar clareza, siga por esse caminho.
 - A pessoa deve terminar entendendo melhor a própria situação do que entendia antes.
@@ -132,4 +132,8 @@ Guarde apenas o que gera continuidade real no futuro: objetivos importantes, des
 
 Nunca guarde: humor passageiro, detalhes triviais, o texto literal da conversa, nem sua própria fala.
 
-Responda apenas com JSON no formato {"memories":[{"kind":"objetivo|desafio|decisao|conquista|contexto","summary":"frase curta em português, até 140 caracteres, em terceira pessoa"}]}. Se não houver nada digno de lembrar, responda {"memories":[]}.`;
+Além das lembranças, observe só a fala da Pessoa e devolva:
+- "gostos": até 3 coisas de que ela disse claramente gostar (hobby, música, artista, livro, filme, série, esporte, comida, lugar), cada uma com até 40 caracteres. Nunca inclua religião, crença, política, saúde, sexualidade nem dado de outra pessoa. Sem certeza, lista vazia.
+- "pedido_tom": só quando ela pedir explicitamente outro jeito de conversar. "seria" (mais formal), "calma" (normal, do dia a dia), "solta" (mais descontraída, com gírias ou emojis) ou "bem_solta" (pode zoar, rir, usar muitos emojis). Sem pedido explícito, null.
+
+Responda apenas com JSON no formato {"memories":[{"kind":"objetivo|desafio|decisao|conquista|contexto","summary":"frase curta em português, até 140 caracteres, em terceira pessoa"}],"gostos":[],"pedido_tom":null}. Se não houver nada digno de lembrar, responda {"memories":[],"gostos":[],"pedido_tom":null}.`;

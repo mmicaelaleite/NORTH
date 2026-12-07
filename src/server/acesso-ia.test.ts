@@ -132,6 +132,43 @@ describe("A1.1 /api/chat com sessão (comportamento que precisa continuar igual)
     assert.ok(f.queries.every((q) => q.userId === USER.id));
   });
 
+  it("perfil progressivo: a troca vira voto de tom, gostos e pedido de tom, na própria conta", async () => {
+    const f = fakes(USER);
+    const learnedFrom = (voice: boolean) => {
+      const deps: ChatDeps = {
+        ...f.deps,
+        generate: (async (input: { task: string }) => ({
+          text:
+            input.task === "memory"
+              ? '{"memories":[],"gostos":["fotografia"],"pedido_tom":"seria"}'
+              : "resposta da North",
+          provider: "openai",
+          fallbackUsed: false,
+        })) as unknown as ChatDeps["generate"],
+      };
+      return createChatHandler(deps)(chatRequest({ message: "kkkk mds que dia 😂", voice }));
+    };
+
+    await learnedFrom(false);
+    const update = f.queries.find((q) => q.sql.startsWith("update north_preferences set learned"));
+    assert.ok(update, "o aprendizado não foi gravado");
+    assert.equal(update.userId, USER.id);
+    assert.equal(update.params?.[0], USER.id);
+    assert.deepEqual(update.params?.[1], {
+      votes: { bem_solta: 1 },
+      likes: ["fotografia"],
+      requested: "seria",
+    });
+
+    // Pela voz a fala chega transcrita: gostos e pedido valem, mas não há voto de tom.
+    f.queries.length = 0;
+    await learnedFrom(true);
+    const voiceUpdate = f.queries.find((q) =>
+      q.sql.startsWith("update north_preferences set learned"),
+    );
+    assert.deepEqual(voiceUpdate?.params?.[1], { likes: ["fotografia"], requested: "seria" });
+  });
+
   it("com sessão, corpo inválido continua 400", async () => {
     const f = fakes(USER);
     const res = await createChatHandler(f.deps)(chatRequest({ message: "" }));
