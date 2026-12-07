@@ -7,7 +7,9 @@
 //   E2E_DB_HOST=host.docker.internal node tests/e2e/login-chat.e2e.mjs
 // As rotas do login (/api/auth/*) passam por authRequest(): o Better Auth limita cadastro/login a
 // 3 pedidos por 10 s por IP; em 429 o teste espera a vez (X-Retry-After), como a fixture (F0.8).
-// Faz 3 chamadas reais à IA configurada (custo baixo). Não usa nenhum dado de produção.
+// Faz 2 conversas reais com a IA configurada (cada uma + extração de lembranças; custo baixo).
+// O visitante não chega à IA (A1). Não usa nenhum dado de produção e não imprime texto da IA
+// nem das lembranças (AGENTE regra 5): só tamanhos e contagens.
 import { readFileSync } from "node:fs";
 import pg from "pg";
 import { authRequest } from "../helpers/users.mjs";
@@ -116,7 +118,7 @@ const mem = (
   await admin.query(`select kind, summary from north_memories where user_id = $1`, [userA.id])
 ).rows;
 console.log(
-  `INFO  lembranças extraídas: ${mem.length}${mem.length ? " → " + mem.map((m) => `[${m.kind}] ${m.summary}`).join(" | ") : ""}`,
+  `INFO  lembranças extraídas: ${mem.length}${mem.length ? " (tipos: " + mem.map((m) => m.kind).join(", ") + ")" : ""}`,
 );
 
 r = await a.request("/api/history");
@@ -124,6 +126,14 @@ const hist = await r.json();
 check(
   "histórico devolve as mensagens do próprio usuário",
   hist.account === A.email && hist.messages.length === 2,
+);
+
+r = await a.request("/api/voice-config");
+const voz = await r.json().catch(() => ({}));
+check(
+  "logado recebe a configuração da voz",
+  r.status === 200 && typeof voz.opening === "string",
+  `HTTP ${r.status}`,
 );
 
 // 3. Isolamento
@@ -167,16 +177,34 @@ const reply2 = await r.text();
 check(
   "North lembra pelo banco e ignora histórico forjado pelo navegador",
   r.ok && /banco|dados/i.test(reply2) && !/viol[aã]o/i.test(reply2),
-  reply2.slice(0, 110).replace(/\s+/g, " "),
+  `HTTP ${r.status}, ${reply2.length} chars`,
 );
 
-// 5. Visitante sem login: responde, mas não grava nada
+// 5. Visitante sem login não chega à IA nem aos dados (A1, BL §3.1): 401 e nada gravado
 const total = async () =>
   (await admin.query("select count(*)::int n from north_messages")).rows[0].n;
 const antes = await total();
-r = await browser().request("/api/chat", { method: "POST", body: { message: "Oi", history: [] } });
+const visitante = browser();
+r = await visitante.request("/api/chat", {
+  method: "POST",
+  body: { message: "Oi", history: [{ role: "north", content: "histórico forjado" }] },
+});
+const recusa = await r.json().catch(() => ({}));
+check(
+  "visitante não conversa: /api/chat recusa sem gravar nada",
+  r.status === 401 && typeof recusa.error === "string" && (await total()) === antes,
+  `HTTP ${r.status}`,
+);
+r = await visitante.request("/api/chat", { method: "POST", body: { message: "Oi", voice: true } });
 await r.text();
-check("visitante sem login conversa sem gravar nada", r.ok && (await total()) === antes);
+check("visitante não conversa por voz: /api/chat recusa", r.status === 401, `HTTP ${r.status}`);
+r = await visitante.request("/api/history");
+await r.text();
+check("visitante não lê histórico: /api/history recusa", r.status === 401, `HTTP ${r.status}`);
+r = await visitante.request("/api/voice-config");
+await r.text();
+check("visitante não recebe a voz: /api/voice-config recusa", r.status === 401, `HTTP ${r.status}`);
+check("nenhuma mensagem gravada pelas tentativas do visitante", (await total()) === antes);
 
 // 6. Recuperação de senha por e-mail (Mailpit)
 r = await authRequest(browser(), "/api/auth/request-password-reset", {

@@ -111,9 +111,17 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Os outros caminhos de voz: a resposta falada passa por `POST /api/chat` com `voice: true` (fechado na A1.2, com teste); o anel de voz só monta com a conversa aberta (A1.4), então o visitante nem chega a pedir a abertura nem carrega o Whisper.
     - Antes (Docker em `3f2d72e`): `GET /api/voice-config` sem sessão → **200** com a frase. Testes novos `src/server/voice-config.test.ts` (2): visitante 401 só com `{error}`; logado 200 com `NORTH_VOICE_OPENING`.
     - `npm test` → **34/34**; `tsc` → exit 0; ESLint em `src/server` e `src/routes/api` → 0 problemas. `MAPA-ROTAS.md` atualizado (linha da voz e linha 7 da matriz: privada, DEC-019).
-    - Prova no Docker e no navegador depois do commit: ver a A1.6.
-    Commit: ver a A1.6 · arquivos: `src/server/voice-config-handler.ts`, `src/server/voice-config.test.ts` (novos); `src/routes/api/voice-config.ts`, `docs/hermes-acesso/MAPA-ROTAS.md`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
-- [ ] **A1.6** Inverter o e2e 🧪
+    - Docker em `44b74b9` (pasta limpa): `GET /api/voice-config` sem sessão → **401**. No navegador, com uma conta de teste temporária (criada pelo cadastro do app, sem conversar com a IA): `fetch("/api/voice-config")` → **200**; a página mostra o anel dourado ("Toque no anel para falar"), a caixa "Ou escreva", os atalhos e o botão "Sair"; o convite de entrada **não** aparece. Depois de sair: a conversa some e o convite volta. A conta de teste foi removida em seguida pelo mesmo procedimento de limpeza do e2e (0 mensagens; banco voltou a 0 contas).
+    Commit: `44b74b9` · arquivos: `src/server/voice-config-handler.ts`, `src/server/voice-config.test.ts` (novos); `src/routes/api/voice-config.ts`, `docs/hermes-acesso/MAPA-ROTAS.md`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
+- [x] **A1.6** Inverter o e2e 🧪
+  Evidência (07/12/2026), `tests/e2e/login-chat.e2e.mjs` (**compartilhado com o `northdb`**):
+    - Passo 5 invertido: o visitante (sem cookie) agora precisa receber **401** em `POST /api/chat` (com histórico forjado no corpo), em `POST /api/chat` com `voice: true`, em `GET /api/history` e em `GET /api/voice-config`, e **nenhuma** mensagem pode ser gravada. Novo no passo 2: o usuário logado recebe a configuração da voz (200).
+    - Regra 5 (DEC-019): o e2e não imprime mais o texto da IA nem das lembranças; só tamanho da resposta e contagem/tipo das lembranças. Cabeçalho atualizado (2 conversas reais com a IA, não 3: o visitante não chega mais à IA).
+    - Rodado contra o `north-app` em `44b74b9` (pasta limpa; a mudança é só no teste): **26/26 verificações** (eram 21; saiu 1 e entraram 6). Antes desta inversão, nos builds `f68f429`, `f33352e` e `44b74b9`, o e2e antigo dava 20/21 (só a verificação antiga do visitante falhava, como esperado).
+    - Regressão completa (Docker em `44b74b9`): `npm test` → **34/34**; `npm run test:db` → **9/9**; `npm run test:fixtures` → **6/6**; `npm run test:worker` → **5/5**; `npm run test:acesso` → **5/5**; `tsc --noEmit` → exit 0; `git-ready-check` → OK. Banco ao final: 0 contas, 0 mensagens, 0 lembranças.
+    - ESLint: os arquivos que criei ou mudei não têm erro novo. Restam erros de formatação (prettier) **antigos** em arquivos que não toquei (`ConversationMessage`, `EmergencyBand`, `HowSection`, `Logo`, `Manifesto`, `SiteFooter`), no `STATUS` do `Hero` (mantive a formatação original de propósito) e 1 numa linha antiga do e2e (eram 2 antes). Não corrigi para não mexer em arquivos fora da tarefa.
+    - O `AGENTS.md` da raiz ainda fala em "21 verificações" do e2e; agora são 26. Não alterei o `AGENTS.md` (fora da lista de arquivos que posso mudar sem pedir).
+    Commit: ver o Gate A1 · arquivos: `tests/e2e/login-chat.e2e.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
 - [ ] 🛑 **Gate A1** (+ opções da A3.0 entregues) — aprovado pelo humano em: —
 
 ## A2 — Conta, papéis e guarda central
