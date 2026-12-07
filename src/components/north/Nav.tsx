@@ -11,7 +11,9 @@ const links = [
 ];
 
 export function Nav() {
-  const { engaged, account, signOut } = useConversation();
+  const { engaged, account, access, signOut } = useConversation();
+  // "Estado" leva aos atalhos de sentimento, que só existem com a conversa aberta (A1.4).
+  const visibleLinks = access === "open" ? links : links.filter((l) => l.href !== "#check-in");
 
   return (
     <header
@@ -23,7 +25,7 @@ export function Nav() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-7">
         <Logo size={34} />
         <nav className="hidden items-center gap-9 md:flex">
-          {links.map((l) => (
+          {visibleLinks.map((l) => (
             <a
               key={l.href}
               href={l.href}

@@ -24,7 +24,7 @@ const openings: Record<string, string> = {
 };
 
 export function CheckIn() {
-  const { send } = useConversation();
+  const { send, access } = useConversation();
 
   function handleFeeling(word: string) {
     const hero = document.getElementById("hero");
@@ -33,6 +33,9 @@ export function CheckIn() {
     }
     send(openings[word] ?? `Hoje eu tô sentindo ${word.toLowerCase()}.`);
   }
+
+  // A1.4: os atalhos de sentimento abrem uma conversa; só aparecem com sessão.
+  if (access !== "open") return null;
 
   return (
     <section id="check-in" className="relative px-6 py-32 sm:py-44">

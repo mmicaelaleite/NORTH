@@ -29,10 +29,10 @@
 | §2.4 | `north_uid()` nas novas políticas; `north_memories` até a F5.12 | AGENTE regra 6 | — |
 | §2.5 | Bloqueio antes do orquestrador; chave só no servidor | A1.2, A2.4 | |
 | §3 | `/api/chat` sem caminho anônimo | A1.2 | A1.2 `f68f429` |
-| §3 | `/api/history` 401 | A1.3 | A1.3 (hash no PROGRESSO) |
+| §3 | `/api/history` 401 | A1.3 | A1.3 `f33352e` |
 | §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | A0.2 `d02b3f8`; Gate A0: exige sessão (DEC-019) |
 | §3 | Fluxo 18+ no `/auth` | A3.7 | |
-| §3 | Separar `/` público da área da IA | A1.4 | |
+| §3 | Separar `/` público da área da IA | A1.4 | A1.4 (hash no PROGRESSO) |
 | §3.1 | Inverter o e2e do visitante | A1.6 | |
 | §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A0.3 (matriz = roteiro), A2.4, A6.1 | A0.3 `1071754` (matriz) |
 | §3.2 | A interface não é a única barreira | AGENTE regra 7, A6.1 | |

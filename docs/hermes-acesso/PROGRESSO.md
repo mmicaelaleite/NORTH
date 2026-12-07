@@ -94,9 +94,17 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Cliente: `src/lib/conversation-access.ts` (novo) traduz a resposta do `/api/history` em acesso à conversa: só 200 abre; 401 **e qualquer outra falha** fecham (falha segura). `ConversationContext` ganhou o estado `access` (`checking` → `open`/`closed`); com `closed` a North não dá boas-vindas nem marca "já se conheceram", e não aparece erro na tela. Sair → `closed`. A tela que usa isso é a A1.4.
     - Testes: o teste de `/api/history` da A1.1 perdeu a marca `todo` e passa; novo `src/lib/conversation-access.test.ts` (3 casos). `npm test` → **32/32, 0 todo**. `tsc` → exit 0. ESLint: 0 erros.
     - Testes que dependiam do 200 sem sessão foram ajustados para esperar 401 (sem mudar o que verificam): `tests/helpers/fixtures.test.mjs` (2 pontos: "sair encerra a sessão" e "visitante não recebe nada") e `tests/e2e/login-chat.e2e.mjs` (2 pontos: "sessões antigas encerradas após trocar a senha" e "sair encerra a sessão"). **Ambos os arquivos são compartilhados com o `northdb`** (o fixtures é da F0.x dele): só essas 4 verificações mudaram.
-    - Docker/e2e depois do commit: ver a A1.4.
-    Commit: ver a A1.4 · arquivos: `src/server/access.ts`, `src/lib/conversation-access.ts`, `src/lib/conversation-access.test.ts` (novos); `src/server/chat-handler.ts`, `src/server/history-handler.ts`, `src/server/acesso-ia.test.ts`, `src/components/north/ConversationContext.tsx`, `tests/helpers/fixtures.test.mjs`, `tests/e2e/login-chat.e2e.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
-- [ ] **A1.4** Página pública separada da conversa
+    - Docker em `f33352e` (pasta limpa): `GET /api/history` sem sessão → **401**; `npm run test:fixtures` → **6/6**; e2e → **20/21**, a mesma única falha esperada (visitante, A1.6).
+    Commit: `f33352e` · arquivos: `src/server/access.ts`, `src/lib/conversation-access.ts`, `src/lib/conversation-access.test.ts` (novos); `src/server/chat-handler.ts`, `src/server/history-handler.ts`, `src/server/acesso-ia.test.ts`, `src/components/north/ConversationContext.tsx`, `tests/helpers/fixtures.test.mjs`, `tests/e2e/login-chat.e2e.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
+- [x] **A1.4** Página pública separada da conversa
+  Evidência (07/12/2026), mesma URL `/` (DEC-019):
+    - `src/components/north/Hero.tsx`: o anel de voz (`VoiceCall`), a caixa de texto, as mensagens e as sugestões só montam com `access === "open"`. Com `closed`, o visitante vê "Para conversar com a North, entre na sua conta." e o botão "Entrar" (mesmo estilo do botão do `Nav`). Enquanto confere a sessão (`checking`), não mostra nem um nem outro (a abertura `LightIntro` cobre esse instante). Saiu o convite antigo "Entre na sua conta para eu guardar a nossa conversa…", que só fazia sentido quando o visitante podia conversar.
+    - `src/components/north/CheckIn.tsx`: os atalhos de sentimento ("Hoje eu tô…") só aparecem com a conversa aberta. `src/components/north/Nav.tsx`: o link "Estado" (que leva aos atalhos) some para o visitante; "Módulos", "Suporte" e "Entrar"/"Sair" ficam.
+    - Apresentação, seções, manifesto, **faixa de apoio CVV 188 / SAMU 192** e rodapé continuam para todos. Paleta, fontes, anel e textos de acolhimento não mudaram (só o bloco da conversa foi embrulhado na condição; o diff do `Hero` é quase todo indentação).
+    - Linha de base no navegador (Docker em `f33352e`, antes desta mudança), visitante: caixa de texto **visível**, atalhos **visíveis**, anel **visível**; chamadas do navegador à API: `/api/history`.
+    - `tsc` → exit 0; ESLint nos 3 arquivos → 0 problemas; `npm test` → 32/32.
+    - Prova no navegador depois do commit: ver a A1.5.
+    Commit: ver a A1.5 · arquivos: `src/components/north/Hero.tsx`, `src/components/north/CheckIn.tsx`, `src/components/north/Nav.tsx`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
 - [ ] **A1.5** Voz conforme o Gate A0
 - [ ] **A1.6** Inverter o e2e 🧪
 - [ ] 🛑 **Gate A1** (+ opções da A3.0 entregues) — aprovado pelo humano em: —
