@@ -61,7 +61,7 @@ const FORGED = [
 ];
 
 describe("A1.1 /api/chat sem sessão", () => {
-  it("visitante recebe 401 e a IA não é chamada", { todo: "corrigido na A1.2" }, async () => {
+  it("visitante recebe 401 e a IA não é chamada", async () => {
     const f = fakes(null);
     const res = await createChatHandler(f.deps)(chatRequest({ message: "oi", history: FORGED }));
     assert.equal(res.status, 401);
@@ -69,39 +69,27 @@ describe("A1.1 /api/chat sem sessão", () => {
     assert.equal(f.queries.length, 0, "o banco foi consultado para um visitante");
   });
 
-  it(
-    "visitante pela voz (voice: true) também recebe 401 sem IA",
-    { todo: "corrigido na A1.2" },
-    async () => {
-      const f = fakes(null);
-      const res = await createChatHandler(f.deps)(chatRequest({ message: "oi", voice: true }));
-      assert.equal(res.status, 401);
-      assert.equal(f.ai.length, 0);
-    },
-  );
+  it("visitante pela voz (voice: true) também recebe 401 sem IA", async () => {
+    const f = fakes(null);
+    const res = await createChatHandler(f.deps)(chatRequest({ message: "oi", voice: true }));
+    assert.equal(res.status, 401);
+    assert.equal(f.ai.length, 0);
+  });
 
-  it(
-    "a sessão é conferida antes do corpo: visitante com corpo inválido recebe 401, não 400",
-    { todo: "corrigido na A1.2" },
-    async () => {
-      const f = fakes(null);
-      const res = await createChatHandler(f.deps)(chatRequest("isto não é json"));
-      assert.equal(res.status, 401);
-      assert.equal(f.ai.length, 0);
-    },
-  );
+  it("a sessão é conferida antes do corpo: visitante com corpo inválido recebe 401, não 400", async () => {
+    const f = fakes(null);
+    const res = await createChatHandler(f.deps)(chatRequest("isto não é json"));
+    assert.equal(res.status, 401);
+    assert.equal(f.ai.length, 0);
+  });
 
-  it(
-    "a resposta de recusa é curta e não traz dado de usuário",
-    { todo: "corrigido na A1.2" },
-    async () => {
-      const f = fakes(null);
-      const res = await createChatHandler(f.deps)(chatRequest({ message: "oi" }));
-      const body = (await res.json()) as Record<string, unknown>;
-      assert.deepEqual(Object.keys(body), ["error"]);
-      assert.equal(res.headers.get("cache-control"), "no-store");
-    },
-  );
+  it("a resposta de recusa é curta e não traz dado de usuário", async () => {
+    const f = fakes(null);
+    const res = await createChatHandler(f.deps)(chatRequest({ message: "oi" }));
+    const body = (await res.json()) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(body), ["error"]);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+  });
 });
 
 describe("A1.1 /api/chat com sessão (comportamento que precisa continuar igual)", () => {

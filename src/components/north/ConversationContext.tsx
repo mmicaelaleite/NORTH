@@ -200,7 +200,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
 
   /** conversa de verdade: pergunta à North e mostra a resposta completa quando ela termina */
   const ask = useCallback(
-    async (text: string, history: ChatMessage[], voice = false): Promise<string | null> => {
+    async (text: string, voice = false): Promise<string | null> => {
       const gen = generation.current;
       setThinking(true);
 
@@ -210,19 +210,13 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       let full = "";
 
       try {
-        // A sessão vai no cookie httpOnly (mesmo domínio); o servidor identifica o usuário por ela.
+        // A sessão vai no cookie httpOnly (mesmo domínio); o servidor identifica o usuário por ela
+        // e monta o contexto só a partir do banco: o navegador envia apenas a mensagem nova.
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "content-type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify({
-            message: text,
-            voice,
-            history: history
-              .filter((m) => m.text.trim())
-              .slice(-20)
-              .map((m) => ({ role: m.role, content: m.text })),
-          }),
+          body: JSON.stringify({ message: text, voice }),
         });
 
         if (!res.ok || !res.body) {
@@ -279,7 +273,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
         ...settled,
         { id: uid(), role: "user" as const, text: clean, shown: clean, done: true },
       ]);
-      void ask(clean, settled);
+      void ask(clean);
     },
     [ask],
   );
@@ -302,7 +296,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
         ...settled,
         { id: uid(), role: "user" as const, text: clean, shown: clean, done: true },
       ]);
-      return ask(clean, settled, true);
+      return ask(clean, true);
     },
     [ask],
   );

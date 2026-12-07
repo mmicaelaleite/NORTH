@@ -8,6 +8,8 @@
 
 - ~~(07/12) Antes da A0.1: rodar o roteiro Docker do Gate F0 do `northdb` (DEC-018) e fechar o Word para mover o `.docx` da raiz para `material-de-apoio/`.~~ Resolvido: Gate F0 aprovado (`aa2b1e9`), confirmado pelo humano em 07/12; git limpo.
 
+- (07/12, A1.2) **Para saber, sem urgência:** o vigia monta a imagem do app a partir da pasta de trabalho, então, se ele rodar enquanto um agente está no meio de uma tarefa, o Docker sobe com código ainda sem commit (aconteceu com a `703706f`, que subiu com a A1.2). Também vi uma trava `logs/.north-sync.lock` de 02:40 que segurou o vigia por ~10 min até vencer. Não mexi em `scripts/sync/`. Se quiser evitar, a opção é o vigia construir a partir do commit (ex.: `git stash`/`git worktree` temporário) ou pular a reconstrução quando a pasta estiver suja; é mudança em `scripts/sync/`, fora do meu escopo.
+
 ## Decisões já tomadas antes do início (07/12/2026)
 
 DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticket), DEC-017 (`pending_email` vem do Better Auth), DEC-018 (Gate F0 antes; Word fora do git). A2.0 continua aberta.
@@ -75,8 +77,16 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Para o commit não ficar vermelho, os 5 estão marcados `todo` ("corrigido na A1.2"/"A1.3"): rodam e aparecem como pendentes, sem derrubar a suíte. A A1.2 e a A1.3 tiram a marca.
     - `package.json`: script novo `test:acesso` (`node --test tests/acesso/*.test.mjs`), aprovado na DEC-019. Nenhum script existente mudou.
     - Regressão: `npm test` → 29 testes: **24 pass, 0 fail, 5 todo**; `npm run test:acesso` → 5/5; `tsc --noEmit` → exit 0; prettier aplicado aos arquivos novos; `git-ready-check` → OK. e2e depois da reconstrução do Docker: registrado na A1.2.
-    Commit: ver a A1.2 · arquivos: `src/server/chat-handler.ts`, `src/server/history-handler.ts`, `src/server/acesso-ia.test.ts` (novos); `src/routes/api/chat.ts` (**compartilhado com o `northdb`**: a lógica foi movida, não alterada), `src/routes/api/history.ts`, `package.json`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
-- [ ] **A1.2** `/api/chat` exige sessão
+    Commit: `703706f` · arquivos: `src/server/chat-handler.ts`, `src/server/history-handler.ts`, `src/server/acesso-ia.test.ts` (novos); `src/routes/api/chat.ts` (**compartilhado com o `northdb`**: a lógica foi movida, não alterada), `src/routes/api/history.ts`, `package.json`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
+- [x] **A1.2** `/api/chat` exige sessão
+  Evidência (07/12/2026):
+    - `src/server/chat-handler.ts`: a sessão é a **primeira** coisa; sem ela → 401 `{"error":"Para conversar com a North, entre na sua conta."}` (no-store), antes de ler o corpo, o banco ou a IA. Caminho anônimo removido: o campo `history` saiu do esquema do corpo (o zod descarta qualquer `history` enviado; o contexto vem só do banco, F1.6 mantida). Conta ativa/papel: A2.4; 18+: A3.5 (DEC-019).
+    - `src/components/north/ConversationContext.tsx`: o navegador deixa de enviar o histórico (`body: { message, voice }`); nada mais muda na tela nem na voz (a transcrição continua sendo a do `ConversationContext`, regra 12). Com a sessão vencida, a pessoa vê a frase acima como resposta, em vez de erro técnico.
+    - Testes: os 4 testes de chat da A1.1 perderam a marca `todo` e passam. `npm test` → 29: **28 pass, 0 fail, 1 todo** (o de `/api/history`, A1.3). `tsc --noEmit` → exit 0. ESLint nos arquivos tocados: 0 erros (1 aviso antigo de `react-refresh` em `ConversationContext.tsx`, já existia).
+    - Sondagem no Docker: `POST /api/chat` sem sessão, corpo `{}` → **401**; corpo `{"message":"oi"}` → **401** (antes: 400 e 200).
+    - e2e 🧪 → **20/21**: todo o caminho com login passa (conversa, gravação na conta certa, lembranças, histórico isolado entre A e B, RLS, "lembra pelo banco e ignora histórico forjado", senha, sair, exclusão em cascata). A única falha é **esperada**: "visitante sem login conversa sem gravar nada", que ainda exige o comportamento antigo; a A1.6 inverte essa verificação.
+    - ⚠️ **Achado sobre o Docker:** o vigia reconstruiu o app "para `703706f`" enquanto eu já tinha as mudanças da A1.2 na pasta, sem commit, e a imagem saiu **com elas** (o `401` acima foi medido nesse momento). Ou seja, o build usa a pasta de trabalho, não o commit. Consequência para mim: só valem como prova os e2e rodados com a pasta limpa depois do commit; por isso repeti o e2e depois deste commit (resultado na A1.3). Pedido ao humano registrado.
+    Commit: ver a A1.3 · arquivos: `src/server/chat-handler.ts`, `src/server/acesso-ia.test.ts`, `src/components/north/ConversationContext.tsx`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Arquivos compartilhados com o `northdb`: nenhum nesta tarefa (a rota `src/routes/api/chat.ts` não mudou de novo).
 - [ ] **A1.3** `/api/history` privado
 - [ ] **A1.4** Página pública separada da conversa
 - [ ] **A1.5** Voz conforme o Gate A0

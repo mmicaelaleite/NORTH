@@ -22,17 +22,12 @@ export type ChatDeps = {
 
 type Turn = { role: "user" | "north"; content: string };
 
+/**
+ * O corpo traz só a mensagem nova. O contexto da conversa vem sempre do banco (F1.6); um campo
+ * `history` enviado pelo navegador é descartado pelo zod e nunca chega à IA (A1.2).
+ */
 const bodySchema = z.object({
   message: z.string().trim().min(1).max(4000),
-  history: z
-    .array(
-      z.object({
-        role: z.enum(["user", "north"]),
-        content: z.string().max(4000),
-      }),
-    )
-    .max(40)
-    .default([]),
   /** true quando a fala veio da voz: a resposta será lida em voz alta */
   voice: z.boolean().optional().default(false),
 });
@@ -165,8 +160,17 @@ async function persistExchange(deps: ChatDeps, userId: string, message: string, 
   }
 }
 
+/** Recusa de quem não está com a sessão aberta: curta, acolhedora, sem motivo técnico. */
+export const SIGN_IN_REQUIRED = "Para conversar com a North, entre na sua conta.";
+
 export function createChatHandler(deps: ChatDeps) {
   return async function handleChat(request: Request): Promise<Response> {
+    // A1.2: a sessão é a primeira coisa. Sem ela, nada de corpo, banco ou IA.
+    // A identidade vem SEMPRE da sessão validada no servidor (cookie), nunca do corpo.
+    // (A checagem de conta ativa e papel entra na A2.4, pela guarda central; o 18+, na A3.5.)
+    const user = await deps.getUser(request);
+    if (!user) return json({ error: SIGN_IN_REQUIRED }, 401);
+
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return json({ error: "Não consegui entender essa mensagem." }, 400);
@@ -174,14 +178,8 @@ export function createChatHandler(deps: ChatDeps) {
 
     const { message, voice } = parsed.data;
     try {
-      // A identidade vem SEMPRE da sessão validada no servidor (cookie), nunca do corpo.
-      const user = await deps.getUser(request);
-      const stored = user
-        ? await loadContext(deps, user.id)
-        : { history: [] as Turn[], memories: [] as string[] };
-      // Com login, o contexto vem só do banco. O histórico enviado pelo navegador vale apenas
-      // para visitantes sem conta (não é gravado em lugar nenhum).
-      const history = user ? stored.history : (parsed.data.history as Turn[]);
+      const stored = await loadContext(deps, user.id);
+      const history = stored.history;
       const generated = await deps.generate({
         systemPrompt: buildSystemPrompt(stored.memories, voice),
         messages: toAiMessages(history.slice(-24), message),
@@ -191,17 +189,15 @@ export function createChatHandler(deps: ChatDeps) {
       });
 
       // Persiste só a resposta final, depois de o fallback entre provedores terminar.
-      if (user) {
-        await persistExchange(deps, user.id, message, generated.text);
-        await extractMemories(
-          deps,
-          user.id,
-          message,
-          generated.text,
-          generated.provider,
-          request.signal,
-        );
-      }
+      await persistExchange(deps, user.id, message, generated.text);
+      await extractMemories(
+        deps,
+        user.id,
+        message,
+        generated.text,
+        generated.provider,
+        request.signal,
+      );
 
       console.info(
         `[north-ai] resposta concluída (provider=${generated.provider}, fallback=${generated.fallbackUsed}).`,
