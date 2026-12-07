@@ -66,7 +66,16 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
 - **`PLANO.md`, "Ponto de partida"**, ainda diz que o Gate F0 não foi aprovado; está superado pela DEC-018 e pelo `aa2b1e9`. Não editei o plano.
 
 ## A1 — Fechar o acesso anônimo à IA
-- [ ] **A1.1** Testes primeiro
+- [x] **A1.1** Testes primeiro
+  Evidência (07/12/2026):
+    - Para testar sem banco, login ou IA de verdade, a lógica das rotas saiu do arquivo da rota para o servidor, **sem mudar comportamento** e sem tocar na camada de IA: `src/server/chat-handler.ts` (`createChatHandler({ getUser, generate, withUser })`) e `src/server/history-handler.ts` (`createHistoryHandler({ getUser, withUser })`). As rotas `src/routes/api/chat.ts` e `src/routes/api/history.ts` só ligam as dependências reais (`sessionUser`, `generateWithAI`, `withUser`). Injeção mínima de dependência, como o plano permite.
+    - Testes novos em `src/server/acesso-ia.test.ts` (entram no `npm test`), com um espião no lugar de `generateWithAI` e um `withUser` falso que registra as consultas:
+      visitante → `/api/chat` 401 e IA não chamada; voz (`voice: true`) idem; sessão conferida antes do corpo (corpo inválido → 401, não 400); recusa só com `{error}` e `no-store`; visitante → `/api/history` 401 sem consultar o banco. Com sessão (precisa continuar igual): resposta 200, contexto só do banco (histórico forjado no corpo não chega à IA), gravação com o `user_id` da sessão; corpo inválido → 400; histórico da própria conta.
+    - **Prova de que falham antes da correção** (`node --import ./scripts/test-loader.mjs --test src/server/acesso-ia.test.ts`, código atual): **3 passam, 5 falham** — chat visitante `actual: 200, expected: 401`; voz `200 ≠ 401`; corpo inválido `400 ≠ 401`; recusa: a resposta é o texto da IA ("não é JSON"); history visitante `200 ≠ 401`.
+    - Para o commit não ficar vermelho, os 5 estão marcados `todo` ("corrigido na A1.2"/"A1.3"): rodam e aparecem como pendentes, sem derrubar a suíte. A A1.2 e a A1.3 tiram a marca.
+    - `package.json`: script novo `test:acesso` (`node --test tests/acesso/*.test.mjs`), aprovado na DEC-019. Nenhum script existente mudou.
+    - Regressão: `npm test` → 29 testes: **24 pass, 0 fail, 5 todo**; `npm run test:acesso` → 5/5; `tsc --noEmit` → exit 0; prettier aplicado aos arquivos novos; `git-ready-check` → OK. e2e depois da reconstrução do Docker: registrado na A1.2.
+    Commit: ver a A1.2 · arquivos: `src/server/chat-handler.ts`, `src/server/history-handler.ts`, `src/server/acesso-ia.test.ts` (novos); `src/routes/api/chat.ts` (**compartilhado com o `northdb`**: a lógica foi movida, não alterada), `src/routes/api/history.ts`, `package.json`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
 - [ ] **A1.2** `/api/chat` exige sessão
 - [ ] **A1.3** `/api/history` privado
 - [ ] **A1.4** Página pública separada da conversa

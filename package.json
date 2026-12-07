@@ -23,7 +23,8 @@
     "worker": "node --env-file=.env --import ./scripts/test-loader.mjs src/worker/main.ts",
     "test:worker": "node --import ./scripts/test-loader.mjs --test tests/worker/worker.test.mjs",
     "test:db": "node --test tests/db/*.test.mjs",
-    "test:fixtures": "node --test tests/helpers/fixtures.test.mjs"
+    "test:fixtures": "node --test tests/helpers/fixtures.test.mjs",
+    "test:acesso": "node --test tests/acesso/*.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

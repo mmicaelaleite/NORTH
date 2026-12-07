@@ -8,7 +8,7 @@
 | §1, §6.1 | Preservar Better Auth, Postgres, RLS, `withUser()`, `north_messages`, `north_memories`, AI Gateway; evoluir por migrations aditivas | AGENTE regras 6, 10, 20 (vale para todas) | — |
 | §1.1 P0 | Método 18+ definido | A3.0 | |
 | §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | |
-| §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | |
+| §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | A1.1 (testes; hash no PROGRESSO) |
 | §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 `d02b3f8` (mapa) |
 | §1.1 P1 | Status de conta | A2.2 | |
 | §1.1 P1 | Papéis e permissões | A2.3 | |
