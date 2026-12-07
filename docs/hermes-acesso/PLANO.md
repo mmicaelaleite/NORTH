@@ -81,7 +81,21 @@ Conta de menor, de responsável ou modo infantil · reconstruir login, cadastro,
 
 **A2.9 `GET /api/account/me`.** Devolve só dados da própria conta: nome, e-mail, estado da conta e do 18+. Nada de outra conta, nada de dado interno.
 
-🛑 **Gate A2** — o humano aprova: política de sessão e a demonstração dos estados da conta (contas antigas: DEC-016).
+🛑 **Gate A2** — o humano aprova: política de sessão e a demonstração dos estados da conta (contas antigas: DEC-016). *(Aprovado em 07/12/2026 com os ajustes da DEC-024, tarefas A2.10–A2.13 abaixo.)*
+
+**Ajustes do Gate A2 (DEC-024)** — feitos antes da A3, um commit por tarefa, com teste que falha antes.
+
+**A2.10 Sessão com máximo absoluto.** Além dos 7 dias sem uso, nenhuma sessão passa de 30 dias desde o login, mesmo com uso: a renovação do Better Auth não estende além disso e a guarda recusa sessão mais antiga.
+*Aceite:* sessão com mais de 30 dias → 401 nas rotas privadas e `get-session` nulo; renovação nunca passa do limite.
+
+**A2.11 Escada de suspensão.** Suspensão sempre com data de término, pela escada 32 h → 48 h → 7 dias → 30 dias (4ª em diante); contador por conta. Ao vencer, a conta volta sozinha a `active`. Liberação antes do prazo só por função de administrador, com registro de quem liberou e código de motivo. Suspender sem a escada é recusado.
+*Aceite:* as 4 durações calculadas no banco; suspensão vencida libera; liberação antecipada só pela função de admin (o app não executa).
+
+**A2.12 Login de conta suspensa recusado.** O login (todos os caminhos que criam sessão) é recusado enquanto a suspensão durar, com mensagem acolhedora com a data de término e orientação de esperar ou falar com o suporte, sem detalhe técnico.
+*Aceite:* login de conta suspensa → recusado, nenhuma sessão criada, resposta com a data de término; depois do prazo, o login funciona.
+
+**A2.13 Limite por aparelho.** Falhas de senha contadas por aparelho (cookie próprio + IP, só como hash; definição e limitações na DEC-024), nunca pela conta alvo. A tela informa quantas tentativas restam antes do bloqueio. Com 10 falhas seguidas no cookie (30 no IP; configurável), o aparelho é suspenso pela escada da A2.11; um acerto zera o contador do aparelho.
+*Aceite:* 10 falhas → aparelho bloqueado com data de término, inclusive com a senha certa e para outras contas; a conta alvo continua entrando de outro aparelho; acerto zera.
 
 ## A3 — Motor de verificação 18+ (P0 — BL §4, §6.3, §8.1, §10 passo 3)
 
@@ -138,7 +152,10 @@ Conta de menor, de responsável ou modo infantil · reconstruir login, cadastro,
 
 **A5.3 Logs sem dado pessoal.** Teste que varre os logs gerados pelos fluxos de cadastro, login, 18+ e painel e prova que não há e-mail, token, ticket, senha ou conteúdo.
 
-**A5.4 Pedido de exclusão da conta.** `POST /api/account/deletion`: marca `deletion_requested` e revoga as sessões. Se o orquestrador F2.5 já existir, aciona-o; se não, deixa o pedido registrado para ele e anota em `DECISOES.md`. Nenhum `DELETE` de memória aqui.
+**A5.4 Pedido de exclusão da conta.** `POST /api/account/deletion` (classe "conta"), com o **tipo** escolhido pela pessoa (DEC-024 item 5):
+- **normal:** marca `deletion_requested`, revoga as sessões, recusa o login por **6 meses** (prazo **RASCUNHO — depende de validação jurídica**) e registra a data prevista da exclusão;
+- **imediata:** mesma marcação e revogação, com exclusão prevista para já.
+O pedido (tipo, data do pedido, data prevista, sem texto livre) fica registrado para o orquestrador F2.5 do `northdb`, que faz a exclusão total e manda o **e-mail confirmando a exclusão de todos os dados** (o `northacesso` deixa o texto do e-mail pronto). Se a F2.5 já existir, aciona-a; se não, anota em `DECISOES.md`. Desistência durante os 6 meses: **não definida, não implementar**. Nenhum `DELETE` de memória aqui (AGENTE regra 13).
 
 🛑 **Gate A5** — o humano leva os rascunhos ao jurídico; o plano segue sem esperar a resposta, mas os itens jurídicos ficam pendentes no checklist final.
 
@@ -146,7 +163,7 @@ Conta de menor, de responsável ou modo infantil · reconstruir login, cadastro,
 
 **A6.1 Suíte de invasão.** Executar toda a matriz da A0.3 por chamadas diretas: cada rota × cada estado; usuário A tentando ler recurso de B pela API (403/404 sem revelar conteúdo) e direto no PostgreSQL com RLS; RLS sem contexto não lê nada.
 
-**A6.2 Migrations do zero e sobre o existente** 👤🧪. Pedir ao humano o roteiro (com backup antes): banco limpo aplica `0001` em diante sem erro; banco atual aplica só as novas.
+**A6.2 Migrations do zero e sobre o existente** 👤🧪. Pedir ao humano o roteiro (com backup antes): banco limpo aplica `0001` em diante sem erro; banco atual aplica só as novas. **Também (DEC-024 item 6):** testar o app em modo produção (`NORTH_ENV=production`) ponta a ponta — cadastro sem sessão até confirmar o e-mail, adaptador de teste do 18+ recusado, Google desligado — sem Docker se possível (servidor em porta própria); se exigir Docker, pedir o comando ao humano.
 
 **A6.3 Checklist da definição de pronto.** Preencher em `PROGRESSO.md` os 13 itens de BL §11, cada um com a evidência ou com o motivo de estar pendente (ex.: método 18+ aguardando jurídico, Gate F0/FL, produção na F17).
 

@@ -368,3 +368,26 @@ M1 e M2 não se excluem: dá para começar com M1 em piloto e trocar ou somar M2
 **Prova.** Repositório de ensaio com remoto local e `docker` simulado: em dia sem marcador → reconstrói; commit com pasta limpa → envia e reconstrói; commit com pasta suja → envia e registra `adiado` uma vez (2 rodadas); pasta limpa → reconstrói; falha → não insiste em 3 rodadas; commit novo → tenta de novo; nenhuma trava sobrando. Não testado no Windows real (só o humano tem): conferir no `logs/north-sync.log` depois do primeiro commit.
 
 **Consequências.** Na primeira rodada depois desta mudança o Docker é reconstruído uma vez (ainda não existe `logs/.docker-built`). Um arquivo solto fora do `.gitignore` na pasta segura a reconstrução até ser commitado ou apagado (o log avisa).
+
+
+## DEC-024 — Gate A2 do `northacesso`: sessão, escada de suspensão, login de conta suspensa, limite por aparelho, exclusão e modo produção
+
+- **Data:** 07/12/2026 · **Status:** aprovada pelo humano no 🛑 Gate A2 · **Revisa:** DEC-021 (sessão) · **Relaciona:** PLANO do `northacesso` A2.10–A2.13 (novas), A5.4, A6.2; DEC-016, DEC-017, DEC-019; AGENTE regra 13
+
+**Decisões do humano.**
+1. **Sessão:** vence após **7 dias sem uso** (DEC-021, opção A) **e** tem **máximo absoluto de 30 dias** desde o login, mesmo com uso. → tarefa **A2.10**.
+2. **Escada de suspensão:** 1ª suspensão **32 horas**, 2ª **48 horas**, 3ª **7 dias**, 4ª (e seguintes) **30 dias**. A suspensão passa a ter **data de término**; ao vencer, a conta volta a funcionar sozinha. Só autorização interna (papel `admin`, com registro de quem liberou) libera antes do prazo. → tarefa **A2.11**.
+3. **Conta suspensa tentando entrar:** o login é **recusado** (substitui a recomendação do Gate A2), com mensagem acolhedora que mostra **até quando** vai a suspensão e orienta a esperar ou falar com o suporte. Sem detalhe técnico. → tarefa **A2.12**.
+4. **Excesso de tentativas de senha:** informar e fazer esperar **por aparelho**, independentemente da conta. Depois de **10 tentativas falhas seguidas** (valor configurável), o **aparelho** — nunca a conta alvo — é suspenso pela escada do item 2. → tarefa **A2.13**. Definição de "aparelho" e limitações: abaixo.
+5. **Exclusão** (especificada na A5.4; execução de fato pelo orquestrador F2.5 do `northdb`, AGENTE regra 13):
+   - (a) **pedido normal:** conta `deletion_requested`, sessões revogadas, login bloqueado por **6 meses**; ao fim, exclusão total e e-mail confirmando a exclusão de todos os dados;
+   - (b) **exclusão total imediata**, se a pessoa pedir;
+   - desistência durante os 6 meses: **não definida** (não implementar);
+   - o prazo de 6 meses é **RASCUNHO — depende de validação jurídica** (LGPD art. 18, VI: eliminação a pedido do titular; art. 16: conservação só nas hipóteses legais).
+6. **Modo produção:** o `northacesso` pode testar o app em modo produção sem Docker (servidor com `NORTH_ENV=production` em porta própria, sem instalar nada); se exigir Docker, pede o comando. O humano só usa normalmente depois da aprovação final. → entra na **A6.2**.
+
+**"Aparelho" (item 4) — definição honesta.** Não existe identificação perfeita de aparelho na web. A North usa duas chaves, guardadas só como hash:
+- **cookie do aparelho**: identificador aleatório em cookie `httpOnly` (1 ano), criado na primeira tentativa de login. Conta as falhas daquele navegador. Limite: **10** falhas seguidas.
+- **IP** (o mesmo que o Better Auth enxerga): pega quem apaga o cookie a cada tentativa (robôs). Limite **mais alto (30)**, porque várias pessoas podem dividir o mesmo IP (casa, empresa, operadora de celular).
+- Um acerto de senha zera o contador daquele aparelho (são falhas **seguidas**, como decidido).
+**Limitações registradas:** (1) quem apaga cookies **e** troca de IP (rede móvel, VPN) não é contido por aparelho — continua o limite do Better Auth por IP (3 a cada 10 s); (2) pessoas atrás do mesmo IP podem ser bloqueadas juntas quando alguém erra 30 vezes; (3) em produção, o IP só é confiável atrás de um proxy que reescreva `x-forwarded-for` (configurar `trustedProxies` na F17); sem proxy, um robô pode forjar o cabeçalho; (4) quem tem conta própria pode intercalar um acerto a cada 9 erros e zerar o contador do aparelho (efeito de "seguidas"); o limite por IP do Better Auth continua valendo; (5) o cookie e o IP são dados pessoais (LGPD) — guardados só como hash, sem ligação com conta; entram no inventário da A5.1.

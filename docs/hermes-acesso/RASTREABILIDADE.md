@@ -6,7 +6,7 @@
 | BL | Item | Tarefa | Feito |
 |---|---|---|---|
 | §1, §6.1 | Preservar Better Auth, Postgres, RLS, `withUser()`, `north_messages`, `north_memories`, AI Gateway; evoluir por migrations aditivas | AGENTE regras 6, 10, 20 (vale para todas) | — |
-| §1.1 P0 | Método 18+ definido | A3.0 | opções entregues: DEC-020 (aguarda decisão) |
+| §1.1 P0 | Método 18+ definido | A3.0 | DEC-020 (opções) → **DEC-022** (escolhido, depende do jurídico) |
 | §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | |
 | §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | A1.1 `703706f`; A1.2 `f68f429` |
 | §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 `d02b3f8` (mapa); A2.4 `56646aa` |
@@ -21,8 +21,8 @@
 | §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | A2.7 `532e525` (testes) |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | A2.6 `60f5c32` |
 | §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb` |
-| §2.2 | Sessão: expiração, revogação, dispositivos | A2.5 | A2.5 `fe52d30`; tela de dispositivos fora do plano (DEC-021) |
-| §2.2 | Limite de tentativas para produção | A2.7 | A2.7 (por IP; por conta: Gate A2) |
+| §2.2 | Sessão: expiração, revogação, dispositivos | A2.5, A2.10 (DEC-024) | A2.5 `fe52d30`; tela de dispositivos fora do plano (DEC-021) |
+| §2.2 | Limite de tentativas para produção | A2.7, A2.13 (DEC-024: por aparelho) | A2.7 `532e525` (por IP) |
 | §2.2 | Campo `display_name` próprio | A2.1 | A2.1 `f2a6218` |
 | §2.2 nota | Não criar segundo hash de senha | AGENTE regra 10 | — |
 | §2.3 | Não criar `users`/`user_sessions`/`password_resets` | AGENTE regra 10 | — |
@@ -38,7 +38,7 @@
 | §3.2 | A interface não é a única barreira | AGENTE regra 7, A6.1 | |
 | §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | A1.2 `f68f429`: campo `history` removido do servidor e do cliente |
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
-| §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | opções entregues: DEC-020 (aguarda decisão) |
+| §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | DEC-022 (método); itens 1–6 da DEC-020 ainda abertos para o jurídico |
 | §4.2 | 7 estados | A2.2, A3.1 | A2.2 `144c22d` (estados e transições) |
 | §4.3 | `AgeVerificationService` separado | A3.1 | |
 | §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | |
@@ -50,7 +50,7 @@
 | §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | |
 | §4.4 | Motor próprio não cria fonte oficial | A3.0 | registrado na DEC-020 (M3 não viável sem especificação oficial) |
 | §5.1 | Nome, status, autorização 18+, último acesso, papel, plano | A2.1, A2.2, A2.3; último acesso e plano: propostas em `DECISOES.md` na A2.2 | |
-| §5.2 | Listar, ativar/suspender/bloquear/encerrar, revogar sessões | A4.2 | |
+| §5.2 | Listar, ativar/suspender/bloquear/encerrar, revogar sessões | A2.11 (escada de suspensão, DEC-024), A2.12, A4.2 | |
 | §5.2 | Aprovar verificação por operador autorizado | A4.3 | |
 | §5.2 | Indicadores sem expor conversas | A4.2 (proibição), proposta em `DECISOES.md` | |
 | §5.2 | MFA obrigatório para admin; opcional para usuário | A4.1 | |
@@ -62,7 +62,7 @@
 | §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | A2.4 `56646aa` (IA); A2.9 `a6e8765` (`GET /api/account/me`) |
 | §7 | Inventário, bases legais, transparência, consentimentos, direitos, sensíveis, minimização, retenção, logs, incidentes, RIPD, transferência | A5.1, A5.2, A5.3, A5.4; consentimentos e exportação/correção: F2 do `northdb` | |
 | §7.1 | Referências legais e pontos jurídicos | A5.2 (`PERGUNTAS-JURIDICAS.md`) | |
-| §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz) |
+| §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.10–A2.13, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz) |
 | §8.2 | Testes de IA e isolamento | A0.3 (matriz), A1.1, A1.6, A2.4, A6.1 | A0.3 `1071754` (matriz); A1.1 `703706f`; A1.6 `2a34c85` |
 | §8.3 | Evidências de conclusão | A3.10, A6.1, A6.2, A6.3; Docker/worker/Gate F0 e backup: `northdb` | |
 | §9 | Fases F0–F17 | Fora: `northdb` (só a F1.1, se A2.0 = a) | — |

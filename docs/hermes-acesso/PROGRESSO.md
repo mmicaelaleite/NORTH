@@ -224,7 +224,11 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Unitários `src/server/account-me.test.ts` (5): 401 sem consultar; exatamente os 5 campos; responde com `locked`/`suspended`/`deletion_requested`; `pending_email` derivado; sem perfil 403. `npm test` → **76/76**; `tsc` → exit 0; ESLint → 0; mapa 5/5.
     - **Pela API depois** (Docker em `a6e8765`): sem sessão → 401; `conta.test.mjs` A2.9 → passa (exatamente os 5 campos; e-mail de outra conta nunca aparece; `?user_id=`/`?email=` de outra conta ignorados; com a conta suspensa e a sessão aberta, continua respondendo com `"accountStatus":"suspended"`).
     Arquivos: `src/server/account-me-handler.ts`, `src/server/account-me.test.ts`, `src/routes/api/account/me.ts` (novos); `src/server/require-access.ts`, `src/routeTree.gen.ts`, `tests/acesso/conta.test.mjs`, `docs/hermes-acesso/MAPA-ROTAS.md`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `a6e8765`.
-- [ ] 🛑 **Gate A2** — aprovado pelo humano em: —
+- [x] 🛑 **Gate A2** — aprovado pelo humano em: 07/12/2026, com os ajustes da **DEC-024** (sessão 7 dias sem uso + máximo de 30 dias; escada de suspensão 32 h/48 h/7 d/30 d; login de conta suspensa recusado com data; limite por aparelho com suspensão do aparelho; exclusão normal 6 meses ou imediata, na A5.4; teste em modo produção na A6.2).
+- [ ] **A2.10** Sessão com máximo absoluto de 30 dias
+- [ ] **A2.11** Escada de suspensão
+- [ ] **A2.12** Login de conta suspensa recusado
+- [ ] **A2.13** Limite por aparelho
   Entregue ao humano em 07/12/2026.
   **Regressão completa** (Docker em `a6e8765`, pasta limpa): `npm test` **76/76**; `npm run test:db` **36/36**; `npm run test:fixtures` **6/6**; `npm run test:worker` **5/5**; `npm run test:acesso` **24/24** (mapa 5, conta 10, e-mail 2, senha 5, Google 3 — exigem app, Mailpit e banco locais); e2e **29/29**; `tsc` exit 0; `git-ready-check` OK. Banco ao final: 0 contas, 0 sessões, 0 perfis.
   **Demonstração dos estados** (navegador, conta temporária "Demo Gate", apagada no fim): ativa → saudação "Oi, Demo Gate. Eu sou a North." e conversa aberta; `/api/account/me` → `active`/`NOT_STARTED`. Bloqueada direto no banco **sem** encerrar a sessão → a página troca a conversa por "Sua conta não está liberada para conversar agora. Se precisar, fale com a gente." + "Sair"; `/api/account/me` → `locked`; `/api/chat` → 403. Suspensa pelo caminho normal (função) → 0 sessões; a página volta ao convite de entrada; `/api/account/me` → 401.
