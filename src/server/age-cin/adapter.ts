@@ -60,7 +60,12 @@ function stageFailed(stage: string, error: unknown): AdapterResult {
   const e = error as { name?: unknown; code?: unknown } | null;
   const kind = [e?.name, e?.code].filter((x) => typeof x === "string").join("/") || "erro";
   console.error(`[north-age] cin_ocr_face: falha técnica na etapa ${stage} (${kind})`);
-  return { outcome: "INCONCLUSIVE", reason: `${stage}_failed` };
+  // o código técnico (ex.: err_module_not_found) entra no motivo para diagnóstico, sem nada da evidência
+  const code = typeof e?.code === "string" ? e.code.toLowerCase().replace(/[^a-z0-9]+/g, "_") : "";
+  return {
+    outcome: "INCONCLUSIVE",
+    reason: `${stage}_failed${code ? `_${code}` : ""}`.slice(0, 40),
+  };
 }
 
 export function createCinFaceAdapter(deps: CinFaceDeps): AgeAdapter {

@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
 import { isProduction } from "@/server/env";
@@ -67,6 +68,11 @@ export async function loadFaceModels(dir = MODELS_DIR): Promise<FaceModels> {
 export async function ocrPortuguese(image: Buffer, dir = MODELS_DIR): Promise<string[]> {
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("por", 1, {
+    // No servidor empacotado (Nitro), o caminho padrão do worker do tesseract (relativo ao
+    // __dirname do pacote) não existe; resolver aqui faz o empacotador levar o arquivo junto.
+    workerPath: createRequire(import.meta.url).resolve(
+      "tesseract.js/src/worker-script/node/index.js",
+    ),
     langPath: dir,
     gzip: false,
     cacheMethod: "none",
