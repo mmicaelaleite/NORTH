@@ -222,7 +222,7 @@
 | D-16 | Memória de crise sensível, só para cuidado (DEC-006) | F2.4, F6.3, F16.4 | Pendente |
 | D-17 | Toda conversa memorizada e processada pelo pipeline, sem prazo por idade (DEC-007) | F2.1, F6.3, F7, F13 | Pendente |
 | D-14 | Zero Lovable (DEC-002) | FL executada em 04/12; abertas FL.4b, FL.5b, FL.7b, FL.9b, FL.12b; F17.2, F17.5, F17.6 | Parcial |
-| D-18 | Ambiente local inteiramente no Docker: banco, Mailpit, migrations (one-shot), worker e app (DEC-013) | F0.6, Gate F0; `docker-compose.yml`, `docker/app`, `docker/migrate` | Parcial (04/12: compose validado com `docker compose config`, build do app e `migrate` ensaiados sem Docker, e2e 21/21 no build de produção; subida real pendente do Gate F0) |
+| D-18 | Ambiente local inteiramente no Docker: banco, Mailpit, migrations (one-shot), worker e app (DEC-013) | F0.6, Gate F0; `docker-compose.yml`, `docker/app`, `docker/migrate` | Feito (07/12: recriado do zero e subido pelo humano; migrate exit 0 com 0001–0004 em banco vazio; worker pronto e SIGTERM → exit 0; app healthy; e2e 21/21 contra o `north-app`) |
 
 ## Achados da análise do código (01/12/2026)
 
