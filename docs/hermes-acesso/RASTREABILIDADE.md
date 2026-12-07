@@ -31,7 +31,7 @@
 | §3 | `/api/chat` sem caminho anônimo | A1.2 | A1.2 `f68f429` |
 | §3 | `/api/history` 401 | A1.3 | A1.3 `f33352e` |
 | §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | A0.2 `d02b3f8`; Gate A0: exige sessão (DEC-019); A1.5 `44b74b9` |
-| §3 | Fluxo 18+ no `/auth` | A3.7 | |
+| §3 | Fluxo 18+ no `/auth` | A3.7 | A3.7 `4a8a227` (telas; demonstração no PROGRESSO) |
 | §3 | Separar `/` público da área da IA | A1.4 | A1.4 `3f2d72e` |
 | §3.1 | Inverter o e2e do visitante | A1.6 | A1.6 `2a34c85` |
 | §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A0.3 (matriz = roteiro), A2.4, A6.1 | A0.3 `1071754` (matriz) |
