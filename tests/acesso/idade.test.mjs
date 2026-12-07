@@ -130,7 +130,8 @@ test("A3.4 não elegível e inconclusivo não recebem ticket", async () => {
 test("A3.7 a tela sabe quais métodos 18+ existem (local: só o de teste)", async () => {
   const r = await fetch(`${APP_URL}/api/auth-options`);
   const body = await r.json();
-  assert.deepEqual(body.ageMethods, ["test"]);
+  // A3.6: com os modelos em data/models (volume do Docker local), o método da DEC-022 também aparece
+  assert.deepEqual(body.ageMethods, ["test", "cin_ocr_face"]);
 });
 
 test("A3.8 revisão: pedido sem anexo → em análise; administrador aprova → ticket → cadastro com 18+ VERIFIED", async () => {
@@ -213,4 +214,38 @@ test("A3.8 revisão recusada para quem já foi aprovado", async () => {
   );
   assert.equal(r.status, 409);
   assert.equal(r.body.code, "REVIEW_NOT_ALLOWED");
+});
+
+// A3.6 — método da DEC-022 pelo endpoint, com CIN SINTÉTICA (espécime oficial + rosto público do
+// LFW; scripts/age/gerar-cin-sintetica.py). Só roda se os dados de teste existirem nesta máquina.
+test("A3.6 cin_ocr_face: própria pessoa adulta → VERIFIED com ticket; impostor → INCONCLUSIVE; nada da evidência volta", async (t) => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const root = new URL("../../", import.meta.url).pathname;
+  const dir = `${root}data/datasets/cin-sintetico`;
+  if (!existsSync(`${dir}/manifesto.json`))
+    return t.skip("sem CINs sintéticas (rode scripts/age/gerar-cin-sintetica.py)");
+  const man = JSON.parse(readFileSync(`${dir}/manifesto.json`, "utf8"));
+  const it =
+    man.itens.find((x) => x.maior && x.cin === "000-cin.jpg") ?? man.itens.find((x) => x.maior);
+  const lfw = `${root}data/datasets/lfw/lfw`;
+  const document = readFileSync(`${dir}/${it.cin}`).toString("base64");
+  const run = async (selfiePath) => {
+    const from = ip();
+    const c = await call("/api/age-verification/challenge", { method: "cin_ocr_face" }, { from });
+    assert.equal(c.status, 201);
+    const selfie = readFileSync(`${lfw}/${selfiePath}`).toString("base64");
+    return call(
+      "/api/age-verification/complete",
+      { challengeId: c.body.challengeId, evidence: { document, selfie } },
+      { from },
+    );
+  };
+  const own = await run(it.selfie);
+  assert.equal(own.status, 200);
+  assert.equal(own.body.status, "VERIFIED");
+  assert.match(own.setCookie, /north_age_ticket=/);
+  assert.deepEqual(Object.keys(own.body).sort(), ["status", "ticketIssued"]);
+  const imp = await run(it.impostor);
+  assert.equal(imp.body.status, "INCONCLUSIVE");
+  assert.equal(imp.setCookie.includes("north_age_ticket="), false);
 });

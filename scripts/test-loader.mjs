@@ -16,7 +16,8 @@ registerHooks({
     if (specifier.startsWith("@/")) base = join(SRC, specifier.slice(2));
     else if (
       (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL?.startsWith("file:")
+      context.parentURL?.startsWith("file:") &&
+      !context.parentURL.includes("/node_modules/") // pacotes resolvem os próprios arquivos
     )
       base = fileURLToPath(new URL(specifier, context.parentURL));
     if (base) {

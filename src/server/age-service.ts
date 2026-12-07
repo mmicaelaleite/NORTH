@@ -1,5 +1,6 @@
 import { getIP } from "better-auth/api";
 
+import { cinFaceAdapter } from "@/server/age-cin/runtime";
 import { createAgeRoutes, withTicketCookie } from "@/server/age-routes";
 import { pgChallengeStore } from "@/server/age-store";
 import { createAgeVerificationService, createTestAdapter } from "@/server/age-verification";
@@ -10,12 +11,13 @@ import { readLimit } from "@/server/device-guard";
 
 /**
  * Ligação real do motor 18+ (A3.1–A3.4): adaptadores disponíveis, banco e limites.
- * Métodos: "test" (só NORTH_ENV=local). O método escolhido na DEC-022 entra na A3.6.
+ * Métodos: "test" (só NORTH_ENV=local) e "cin_ocr_face" (DEC-022, A3.6: OCR da CIN + rosto; hoje
+ * também só no local e só com os modelos em data/models).
  */
 const TICKET_TTL_SECONDS = readLimit(process.env.AGE_TICKET_TTL_SECONDS, 600);
 
 export const ageService = createAgeVerificationService({
-  adapters: [createTestAdapter(() => isProduction())],
+  adapters: [createTestAdapter(() => isProduction()), cinFaceAdapter],
   store: pgChallengeStore,
   challengeTtlSeconds: readLimit(process.env.AGE_CHALLENGE_TTL_SECONDS, 900),
   ticketTtlSeconds: TICKET_TTL_SECONDS,

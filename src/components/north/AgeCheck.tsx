@@ -34,6 +34,18 @@ async function post(path: string, body: unknown) {
   return { ok: res.ok, status: res.status, json };
 }
 
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+/** Lê a foto escolhida em memória (data URL); nada vai para armazenamento do navegador. */
+function asDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 const BUTTON =
   "w-full rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground transition-all hover:shadow-[var(--shadow-glow)] disabled:opacity-50";
 const SECONDARY =
@@ -105,6 +117,24 @@ export function AgeCheck({ methods, step, onStep }: Props) {
   }
 
   const testMode = methods.includes("test");
+  // A3.6 (DEC-022): foto da CIN + selfie, lidas só em memória e enviadas uma única vez.
+  const cinMode = methods.includes("cin_ocr_face");
+  const [cinFile, setCinFile] = useState<File | null>(null);
+  const [selfieFile, setSelfieFile] = useState<File | null>(null);
+  const [fileNote, setFileNote] = useState<string | null>(null);
+
+  async function sendCin() {
+    if (!cinFile || !selfieFile) return;
+    if (cinFile.size > MAX_IMAGE_BYTES || selfieFile.size > MAX_IMAGE_BYTES) {
+      setFileNote("Cada foto pode ter até 4 MB. Tenta uma foto menor?");
+      return;
+    }
+    setFileNote(null);
+    const [document, selfie] = await Promise.all([asDataUrl(cinFile), asDataUrl(selfieFile)]);
+    setCinFile(null);
+    setSelfieFile(null);
+    await run("cin_ocr_face", { document, selfie });
+  }
   const start = CAN_START.has(step);
 
   return (
@@ -138,6 +168,45 @@ export function AgeCheck({ methods, step, onStep }: Props) {
         >
           Ver se já tem resposta
         </button>
+      )}
+
+      {start && cinMode && (
+        <div className="space-y-2" data-age-method="cin_ocr_face">
+          <p className="text-center text-xs leading-relaxed text-muted-foreground">
+            Envie uma foto da frente da sua Carteira de Identidade (CIN) e uma selfie. As imagens
+            servem só para esta confirmação e são descartadas logo em seguida — nada fica guardado.
+          </p>
+          <label className="block text-xs text-muted-foreground">
+            Foto da CIN (frente)
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={busy}
+              onChange={(e) => setCinFile(e.target.files?.[0] ?? null)}
+              className="mt-1 block w-full text-xs text-foreground"
+            />
+          </label>
+          <label className="block text-xs text-muted-foreground">
+            Selfie
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="user"
+              disabled={busy}
+              onChange={(e) => setSelfieFile(e.target.files?.[0] ?? null)}
+              className="mt-1 block w-full text-xs text-foreground"
+            />
+          </label>
+          {fileNote && <p className="text-center text-xs text-muted-foreground">{fileNote}</p>}
+          <button
+            type="button"
+            disabled={busy || !cinFile || !selfieFile}
+            className={BUTTON}
+            onClick={sendCin}
+          >
+            {step === "start" ? "Confirmar minha idade" : "Tentar de novo"}
+          </button>
+        </div>
       )}
 
       {start && testMode && (
