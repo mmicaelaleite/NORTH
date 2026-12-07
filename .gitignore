@@ -53,3 +53,7 @@ __pycache__/
 material-de-apoio/
 /*.docx
 ~$*
+
+# Modelos de IA local e conjuntos de teste (A3.6, DEC-022): grandes, baixados por máquina
+data/models/
+data/datasets/
