@@ -248,3 +248,16 @@
 **Decisão.**
 - O humano roda o roteiro Docker do **Gate F0** (o `down -v` apaga o banco, DEC-016) **antes** de o `northacesso` começar a A0.1. Assim nada do que o `northacesso` criar no banco é apagado depois, e a pergunta do Gate A0 "a A1 pode seguir antes do Gate F0?" deixa de existir.
 - Arquivos Word pessoais do humano ficam em `material-de-apoio/` na raiz, **fora do git** (`.gitignore`: `material-de-apoio/`, `/*.docx`, `~$*`). O texto do backlog continua versionado em `docs/hermes-acesso/fontes/BACKLOG.md`.
+
+## DEC-019 — Gate A0 do `northacesso`: classes de acesso, voz, página inicial e ordem do 18+
+
+- **Data:** 07/12/2026 · **Status:** aprovada pelo humano no 🛑 Gate A0 · **Relaciona:** PLANO do `northacesso` A1.1–A1.6, A2.4, A3.5; `docs/hermes-acesso/MAPA-ROTAS.md` (commits `d02b3f8`, `1071754`)
+
+**Decisão.**
+1. **`/api/voice-config` exige autenticação:** disponível para toda sessão válida; visitante recebe 401. (A guarda central da A2.4 pode acrescentar as regras de conta depois, como em toda rota privada.)
+2. **Página `/`:** mesma URL. A apresentação e a faixa de apoio (CVV 188, SAMU 192) continuam públicas; a conversa (texto, voz e atalhos de sentimento) só aparece para quem pode.
+3. **Classes de acesso:** pública, **conta**, privada, administrativa (+ `desligado` para endpoints do Better Auth que ficam fora de uso: `delete-user`, `change-email` e Google até a A3). A classe **conta** cobre só as rotas de sessão do Better Auth (sair, listar e revogar sessões, trocar a senha, atualizar `name`/`image`) e as futuras `GET /api/account/me` e `POST /api/account/deletion`; funciona em qualquer estado da conta e nunca chama a IA nem lê memória ou mensagens.
+4. **Janela A2.4 → A3.5:** a guarda central nasce conferindo sessão, conta ativa e papel; a exigência de 18+ `VERIFIED` é ligada na A3.5, junto com a conversão dos testes para o ticket (DEC-016).
+5. **Propostas menores aprovadas:** script `test:acesso` no `package.json` na A1.1 (os testes de `tests/acesso/` ficam fora do `npm test`); o e2e deixa de imprimir texto da IA e de lembranças na A1.6 (só tamanhos e contagens, AGENTE regra 5); commit pequeno de documentação para registrar o hash da última tarefa (o vigia da DEC-014 não envia com alteração pendente).
+
+**Consequências.** A1.5 aplica o item 1; A1.4 aplica o item 2; a matriz do `MAPA-ROTAS.md` (linha 7 e colunas S18) vale com o item 4: até a A3.5, a coluna S18 só se aplica às regras de conta, não ao 18+.

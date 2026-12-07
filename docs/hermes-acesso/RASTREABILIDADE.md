@@ -30,7 +30,7 @@
 | §2.5 | Bloqueio antes do orquestrador; chave só no servidor | A1.2, A2.4 | |
 | §3 | `/api/chat` sem caminho anônimo | A1.2 | |
 | §3 | `/api/history` 401 | A1.3 | |
-| §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | A0.2 `d02b3f8` (proposta: privada; aguarda Gate A0) |
+| §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | A0.2 `d02b3f8`; Gate A0: exige sessão (DEC-019) |
 | §3 | Fluxo 18+ no `/auth` | A3.7 | |
 | §3 | Separar `/` público da área da IA | A1.4 | |
 | §3.1 | Inverter o e2e do visitante | A1.6 | |

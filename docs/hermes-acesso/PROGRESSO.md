@@ -47,13 +47,13 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
       Prova de que pega falha: com o teste novo e o mapa ainda sem a matriz → 3/5 (as 2 novas falharam); com a matriz → **5/5**.
     - Regressão: `npm test` → 21/21; `tsc --noEmit` → exit 0; `git-ready-check` → OK. Código do app não mudou; e2e não repetido (vale o 21/21 da A0.1).
     Commit: `1071754` · arquivos: `docs/hermes-acesso/MAPA-ROTAS.md`, `tests/acesso/mapa-rotas.test.mjs`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md` (alterados). Arquivos compartilhados com o `northdb`: nenhum.
-- [ ] 🛑 **Gate A0** — aprovado pelo humano em: —
+- [x] 🛑 **Gate A0** — aprovado pelo humano em: 07/12/2026 (DEC-019: voz exige sessão; `/` com conversa só para quem pode; classe "conta" aprovada; 18+ `VERIFIED` ligado na A3.5; `test:acesso`, e2e sem texto da IA e commit de hash aprovados)
   Entregue ao humano em 07/12/2026. Decisões pedidas (detalhe e motivos no `MAPA-ROTAS.md`):
     1. Classificação das rotas, incluindo a classe nova **conta** (rotas de sessão do Better Auth que funcionam em qualquer estado da conta). Recomendação: aprovar.
     2. `/api/voice-config`: **privada** (recomendação) ou pública.
     3. `/`: conversa na mesma URL, aparecendo só para quem pode (recomendação), ou rota nova `/conversa`.
     4. Como os testes conversam com a IA entre a A2.4 (guarda exige 18+ `VERIFIED`) e a A3.5 (primeira forma de obter o 18+): ver "Dúvidas para o Gate A0" abaixo.
-  Depois da aprovação: registrar a decisão em `docs/hermes-banco/DECISOES.md` (DEC-019) e marcar o Gate.
+  Registrado como DEC-019 em `docs/hermes-banco/DECISOES.md` (arquivo compartilhado com o `northdb`: só acrescentei a DEC-019 no fim).
 
 ### Dúvidas para o Gate A0 (encontradas na leitura do plano)
 - **Janela A2.4 → A3.5.** A guarda central (A2.4) exige 18+ `VERIFIED`, mas a primeira forma de chegar a `VERIFIED` (adaptador de teste + ticket) só existe na A3.1–A3.5. Entre as duas, nenhuma conta conversa com a IA: o e2e e os testes de conversa quebrariam, e o humano não conseguiria usar a North localmente. Opções: (a) nos testes da A2, marcar `VERIFIED` pela mesma função de servidor que a A3 vai usar, chamada pela conexão de teste, e trocar isso pelo ticket na A3.5 (DEC-016 já manda converter os testes na A3.5); (b) na A2.4, ligar a checagem do 18+ só na A3.5 (a guarda nasce com sessão + conta ativa + papel); (c) trazer A3.1–A3.5 para antes da A2.4. Recomendação: **(b)**, porque não cria atalho no banco e não muda a ordem do plano; a matriz já diz qual célula passa a valer em cada tarefa.

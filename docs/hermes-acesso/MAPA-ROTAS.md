@@ -2,7 +2,7 @@
 
 > Tarefas A0.2 (mapa) e A0.3 (matriz de testes) do plano `northacesso`. Levantado em 07/12/2026 sobre o commit `3456038` (código igual ao `aa2b1e9`).
 > Fonte das rotas: `src/routes/` e `src/routeTree.gen.ts` (gerado). Sondagens feitas contra o `north-app` do Docker, sem sessão e sem chamar a IA.
-> **Proposta para o 🛑 Gate A0.** Nada aqui foi aplicado ao código ainda: a aplicação é a A1 (bloquear visitante) e a A2.4 (guarda central).
+> **Aprovado no 🛑 Gate A0 em 07/12/2026 (DEC-019).** `/api/voice-config` exige sessão; `/` com a conversa só para quem pode; classe **conta** aprovada; o 18+ `VERIFIED` entra na guarda só na A3.5. Aplicação: A1 (bloquear visitante) e A2.4 (guarda central).
 > Conferência automática: `node --test tests/acesso/mapa-rotas.test.mjs` falha se aparecer rota em `src/routes/` que não esteja neste arquivo.
 
 ## Classes de acesso
