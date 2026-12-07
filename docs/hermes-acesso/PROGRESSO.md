@@ -225,7 +225,13 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - **Pela API depois** (Docker em `a6e8765`): sem sessão → 401; `conta.test.mjs` A2.9 → passa (exatamente os 5 campos; e-mail de outra conta nunca aparece; `?user_id=`/`?email=` de outra conta ignorados; com a conta suspensa e a sessão aberta, continua respondendo com `"accountStatus":"suspended"`).
     Arquivos: `src/server/account-me-handler.ts`, `src/server/account-me.test.ts`, `src/routes/api/account/me.ts` (novos); `src/server/require-access.ts`, `src/routeTree.gen.ts`, `tests/acesso/conta.test.mjs`, `docs/hermes-acesso/MAPA-ROTAS.md`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `a6e8765`.
 - [x] 🛑 **Gate A2** — aprovado pelo humano em: 07/12/2026, com os ajustes da **DEC-024** (sessão 7 dias sem uso + máximo de 30 dias; escada de suspensão 32 h/48 h/7 d/30 d; login de conta suspensa recusado com data; limite por aparelho com suspensão do aparelho; exclusão normal 6 meses ou imediata, na A5.4; teste em modo produção na A6.2).
-- [ ] **A2.10** Sessão com máximo absoluto de 30 dias
+- [x] **A2.10** Sessão com máximo absoluto de 30 dias
+  Evidência (07/12/2026):
+    - `src/server/session-policy.ts`: `maxAge` 30 dias + `sessionHardLimit`, `capSessionExpiry`, `sessionWithinMaxAge`. `src/server/auth.ts`: gancho `databaseHooks.session.update.before` limita a renovação do Better Auth a 30 dias desde o login (e não renova se já passou: o Better Auth então encerra a sessão e apaga o cookie); `sessionAccount()` recusa sessão com mais de 30 dias (segunda barreira, usada pela guarda e por `/api/account/me`).
+    - **Antes** (`tests/acesso/sessao.test.mjs`, novo; Docker em `d3520f9`): **1/3** — sessão de 31 dias recebia **200** em `/api/history`; a renovação levou a sessão a **36,5 dias** desde o login.
+    - Unitários (`session-policy.test.ts`, +3): limite de 30 dias; renovação limitada; vale até o limite e não depois. `npm test` → **79/79**; `tsc` → exit 0; ESLint → 0.
+    - Depois (API): registrado na A2.11.
+    Arquivos: `tests/acesso/sessao.test.mjs` (novo); `src/server/session-policy.ts`, `src/server/session-policy.test.ts`, `src/server/auth.ts`, `docs/hermes-acesso/PROGRESSO.md`. Commit: hash registrado na A2.11.
 - [ ] **A2.11** Escada de suspensão
 - [ ] **A2.12** Login de conta suspensa recusado
 - [ ] **A2.13** Limite por aparelho

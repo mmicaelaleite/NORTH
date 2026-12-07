@@ -7,7 +7,7 @@ import { getPool } from "./db";
 import { emailVerificationRequired } from "./env";
 import { googleLoginEnabled } from "./google-login";
 import { escapeHtml, sendMail } from "./mail";
-import { SESSION_POLICY } from "./session-policy";
+import { SESSION_POLICY, capSessionExpiry, sessionWithinMaxAge } from "./session-policy";
 
 /**
  * Login da North (Better Auth) sobre o próprio Postgres — tabelas em db/migrations/0002_auth.sql.
@@ -86,6 +86,20 @@ export const auth = betterAuth({
     storage: "database",
   },
   databaseHooks: {
+    session: {
+      update: {
+        // A2.10 (DEC-024): a renovação da sessão nunca passa de 30 dias desde o login.
+        async before(data, context) {
+          const current = (
+            context?.context as { session?: { session?: { createdAt?: Date } } } | undefined
+          )?.session?.session;
+          if (!(data.expiresAt instanceof Date) || !current?.createdAt) return;
+          const expiresAt = capSessionExpiry(new Date(current.createdAt), data.expiresAt);
+          if (expiresAt.getTime() <= Date.now()) return false; // já passou do limite: não renova
+          return { data: { ...data, expiresAt } };
+        },
+      },
+    },
     user: {
       create: {
         // A2.1: o nome digitado no cadastro é obrigatório e vira north_profiles.display_name
@@ -111,6 +125,8 @@ export async function sessionAccount(request: Request): Promise<{
 } | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) return null;
+  // A2.10: sessão com mais de 30 dias desde o login não vale, mesmo que ainda não tenha vencido.
+  if (!sessionWithinMaxAge(new Date(session.session.createdAt))) return null;
   return {
     id: session.user.id,
     email: session.user.email,
