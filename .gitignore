@@ -49,3 +49,7 @@ marketing/
 /*.pdf
 __pycache__/
 *.pyc
+# Material de apoio pessoal do humano (Word de orientação, rascunhos) — fora do git (DEC-018)
+material-de-apoio/
+/*.docx
+~$*

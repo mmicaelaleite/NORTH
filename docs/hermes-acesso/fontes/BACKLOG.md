@@ -1,6 +1,6 @@
 # Fonte: NORTH — Backlog completo do que falta (auditoria de 06/12/2026)
 
-> Texto integral extraído de `NORTH_Backlog_Completo_Pendencias.docx` (raiz do projeto). Tabelas aparecem com as células separadas por ` | `. Citado no plano como **BL §n**.
+> Texto integral extraído de `material-de-apoio/NORTH_Backlog_Completo_Pendencias.docx` (fora do git, DEC-018). Tabelas aparecem com as células separadas por ` | `. Citado no plano como **BL §n**.
 
 NORTH
 Backlog completodo que falta

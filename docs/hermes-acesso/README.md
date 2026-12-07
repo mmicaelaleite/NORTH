@@ -1,6 +1,6 @@
 # Novo agente do Hermes: `northacesso` — acesso 18+, contas e segurança
 
-Esta pasta é o pacote para o Hermes executar o backlog de 06/12/2026 (`NORTH_Backlog_Completo_Pendencias.docx`) como um **agente novo**, separado do `northdb` (banco de memória).
+Esta pasta é o pacote para o Hermes executar o backlog de 06/12/2026 (`material-de-apoio/NORTH_Backlog_Completo_Pendencias.docx`, fora do git) como um **agente novo**, separado do `northdb` (banco de memória).
 
 | Arquivo | Para quê |
 |---|---|

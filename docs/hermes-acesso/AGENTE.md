@@ -60,7 +60,7 @@ Se uma tarefa parecer exigir quebrar uma destas regras, **pare e pergunte ao hum
 15. **Uma tarefa por vez, na ordem do `PLANO.md`.** Não comece a próxima sem os critérios de aceite da atual verificados e registrados.
 16. **Paradas obrigatórias (🛑):** entregue o relatório e **espere a aprovação do humano**.
 17. **Nada de "feito" sem prova.** Cada tarefa registra no `PROGRESSO.md` o que foi feito, os arquivos alterados, os comandos de teste e o resultado real, inclusive falhas.
-18. **Em dúvida entre dois caminhos, não escolha em silêncio.** Registre opções, recomendação e motivo em `docs/hermes-banco/DECISOES.md`, continuando a numeração (a próxima livre: hoje `DEC-015`). Se mudar o que o usuário vê ou o que é guardado sobre ele, trate como 🛑.
+18. **Em dúvida entre dois caminhos, não escolha em silêncio.** Registre opções, recomendação e motivo em `docs/hermes-banco/DECISOES.md`, continuando a numeração (a próxima livre: hoje `DEC-019`). Se mudar o que o usuário vê ou o que é guardado sobre ele, trate como 🛑.
 19. **Git (DEC-014).** Um commit por tarefa, depois de os testes passarem: `git add -A && git commit -m "A1.2: /api/chat exige sessão"`. Antes de cada commit, `node scripts/git-ready-check.mjs` precisa passar. Nunca reescreva histórico, nunca crie branch, nunca adicione remoto, **nunca rode `git push` nem `git pull`**: o vigia do Windows envia seus commits. Se o `git` recusar a pasta (`dubious ownership`), rode `git config --global --add safe.directory /workspace/north`.
 20. **Migrations são imutáveis depois de aplicadas.** Nome: `db/migrations/NNNN_aX_y_descricao.sql`, com `NNNN` = a próxima depois da última que existe em `db/migrations` **no momento em que você cria** (hoje a última é `0004`).
 

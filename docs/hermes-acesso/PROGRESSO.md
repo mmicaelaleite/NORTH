@@ -6,7 +6,11 @@
 
 ## Pedidos ao humano
 
-(nenhum)
+- (07/12) Antes da A0.1: rodar o roteiro Docker do Gate F0 do `northdb` (DEC-018) e fechar o Word para mover o `.docx` da raiz para `material-de-apoio/`.
+
+## Decisões já tomadas antes do início (07/12/2026)
+
+DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticket), DEC-017 (`pending_email` vem do Better Auth), DEC-018 (Gate F0 antes; Word fora do git). A2.0 continua aberta.
 
 ## A0 — Linha de base e mapa de acesso
 - [ ] **A0.1** Linha de base

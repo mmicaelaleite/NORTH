@@ -212,3 +212,39 @@
 **Fica fora do git, por máquina:** `.env` (segredos; copiado uma vez por meio seguro), o banco (cada máquina tem o seu Postgres; as migrations mantêm a estrutura igual; dados de conversa nunca vão para o git), `data/pdfs/`, `backups/`, `logs/`.
 
 **Consequências.** Uso de uma máquina por vez: antes de trocar, fazer commit. Os snapshots `.tgz` da DEC-008 deixam de ser necessários (podem ser apagados depois do primeiro envio). Rodar `npm.cmd run dev` com o app do Docker no ar dá conflito na porta 8080: pare o app (`docker compose stop app`) antes; um commit ou sincronização sobe o app de novo.
+
+
+## DEC-015 — Ambiente da North por variável própria (`NORTH_ENV`), separado do `NODE_ENV`
+
+- **Data:** 07/12/2026 · **Status:** proposta aprovada pelo humano ("Pode propor"); implementação pelo `northacesso` na primeira tarefa que precisar dela (A2.6 ou A3.1) · **Relaciona:** DEC-013, PLANO do `northacesso` A2.6, A3.1
+
+**Contexto.** As imagens Docker do app, do migrate e do worker fixam `NODE_ENV=production` (é o modo de build/execução do Node, não o ambiente do negócio). As tarefas A2.6 (e-mail confirmado obrigatório em produção) e A3.1 (adaptador de teste do 18+ recusado em produção) dependem de saber se o ambiente é produção. Se usassem `NODE_ENV`, o app local no Docker seria tratado como produção: o adaptador de teste não funcionaria e não daria para cadastrar ninguém nem rodar o e2e até existir o método 18+ real (que depende do jurídico).
+
+**Decisão.** Criar a variável `NORTH_ENV` com os valores `local` e `production`.
+- Valor ausente ou desconhecido = **`production`** (falha segura: esquecer a variável nunca libera o modo de teste).
+- O `docker-compose.yml` local define `NORTH_ENV=local` para o app (e para o worker/migrate se vierem a usar). **O humano autoriza** esta mudança pontual no compose quando o `northacesso` chegar à tarefa (AGENTE regra 10).
+- `NODE_ENV` continua como está e não é usado para decisão de segurança.
+- Uma função única no servidor (ex.: `isProduction()` em `src/server/`) lê a variável; nenhum outro arquivo lê `NORTH_ENV` direto. Teste prova: ausente → produção; `production` → adaptador de teste recusa e e-mail confirmado é obrigatório.
+
+## DEC-016 — Contas antigas descartadas; contas (inclusive de teste) só nascem com ticket 18+
+
+- **Data:** 07/12/2026 · **Status:** aprovada pelo humano ("pode apagar todas as contas existentes"; "Nenhuma conta antiga antes desse processo será considerada"; testes "somente com tickets para ser rastreável") · **Relaciona:** PLANO do `northacesso` A2.1, A2.2, A3.5; DEC-018
+
+**Decisão.**
+- **Nenhuma conta criada antes do módulo 18+ é migrada.** Não existe regra de transição para contas antigas (resolve a pendência da A2.2 e a do nome da A2.1: não há nome antigo a preservar). Não é preciso criar o caminho "verificar a idade com a conta já aberta" para elas.
+- **Como apagar:** o roteiro do Gate F0 (`docker compose down -v`) recria o banco vazio, o que já remove todas as contas e os dados ligados a elas. Por isso não se faz nenhum `DELETE` à parte (AGENTE regra 13). O humano autorizou a perda desses dados, que são de teste.
+- **Toda conta, inclusive de teste, só nasce com ticket 18+ válido**, para ser rastreável. A partir da A3.5, fixtures (`test:fixtures`) e o e2e obtêm o ticket pelo adaptador de teste (só com `NORTH_ENV=local`, DEC-015) e passam pelo mesmo cadastro do app. Nenhum atalho que insira usuário direto no banco. Até a A3.5 existir, os testes atuais continuam como estão e são convertidos na própria A3.5 (faz parte do aceite dela).
+
+## DEC-017 — E-mail confirmado: fonte única é o Better Auth
+
+- **Data:** 07/12/2026 · **Status:** aprovada pelo humano ("Pode") · **Relaciona:** PLANO do `northacesso` A2.2, A2.6
+
+**Decisão.** O estado `pending_email` **não é gravado** no estado da conta da A2.2. Ele é derivado de `"user"."emailVerified"` do Better Auth (conta `active` com e-mail não confirmado, quando a confirmação é exigida, é tratada como `pending_email` pela guarda central A2.4). Assim os dois nunca se contradizem. Os estados gravados ficam: `active`, `locked`, `suspended`, `deletion_requested`.
+
+## DEC-018 — Ordem: Gate F0 antes do `northacesso`; Word pessoal fora do git
+
+- **Data:** 07/12/2026 · **Status:** aprovada pelo humano ("Pode rodar de acordo com sua recomendação"; "esses Words são orientações pessoais. Pode até pôr em pasta de arquivados (Material de apoio)") · **Relaciona:** Gate F0 do `northdb`, Gate A0 do `northacesso`, DEC-010
+
+**Decisão.**
+- O humano roda o roteiro Docker do **Gate F0** (o `down -v` apaga o banco, DEC-016) **antes** de o `northacesso` começar a A0.1. Assim nada do que o `northacesso` criar no banco é apagado depois, e a pergunta do Gate A0 "a A1 pode seguir antes do Gate F0?" deixa de existir.
+- Arquivos Word pessoais do humano ficam em `material-de-apoio/` na raiz, **fora do git** (`.gitignore`: `material-de-apoio/`, `/*.docx`, `~$*`). O texto do backlog continua versionado em `docs/hermes-acesso/fontes/BACKLOG.md`.

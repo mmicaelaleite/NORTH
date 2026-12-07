@@ -12,7 +12,8 @@
 - Rotas de API existentes: `auth/$`, `auth-options`, `chat`, `history`, `voice-config`.
 - Google entra sozinho quando `GOOGLE_CLIENT_ID/SECRET` existem; verificação de e-mail depende de `AUTH_REQUIRE_EMAIL_VERIFICATION`.
 - Migrations aplicadas: `0001`–`0004`. `north_profiles` (F1.1) **ainda não existe**.
-- Gate F0 do `northdb` ainda não foi aprovado (falta o roteiro Docker do humano).
+- Gate F0 do `northdb` ainda não foi aprovado (falta o roteiro Docker do humano). **Decidido (DEC-018): roda antes da A0.1.**
+- Decisões de 07/12 que valem para todo o plano: `NORTH_ENV` (DEC-015), contas antigas descartadas e contas só com ticket (DEC-016), `pending_email` vindo do Better Auth (DEC-017).
 
 ## Fora do escopo (BL §12)
 
@@ -30,7 +31,7 @@ Conta de menor, de responsável ou modo infantil · reconstruir login, cadastro,
 
 **A0.3 Matriz de testes de acesso.** No mesmo arquivo, a matriz rota × estado (visitante, sessão sem 18+, conta suspensa, conta ativa 18+, outra conta, admin sem MFA, admin com MFA) com o resultado esperado de cada célula (BL §8.1, §8.2). Ela vira o roteiro da A6.1.
 
-🛑 **Gate A0** — o humano aprova a classificação das rotas (inclusive a voz) e diz se a A1 pode seguir antes do Gate F0 do `northdb` (recomendação: sim, a A1 é correção de segurança e não cria migration).
+🛑 **Gate A0** — o humano aprova a classificação das rotas (inclusive a voz). O Gate F0 do `northdb` é rodado antes da A0.1 (DEC-018).
 
 ## A1 — Fechar o acesso anônimo à IA (P0 — BL §3, §3.1, §8.2, §10 passo 2)
 
@@ -56,12 +57,12 @@ Conta de menor, de responsável ou modo infantil · reconstruir login, cadastro,
 **A2.0 Quem faz a `north_profiles` (F1.1)** 👤. A A2 depende dela (BL §9, "Dependência entre os planos"). Opções: (a) o `northacesso` faz a F1.1 exatamente como está no `docs/hermes-banco/PLANO.md` e marca no progresso do `northdb`; (b) pausar aqui e o `northdb` faz a F1.1. Recomendação: (a), porque o `northdb` está parado no Gate F0 e a F1.1 já está especificada.
 🛑 o humano escolhe.
 
-**A2.1 Nome de exibição.** O cadastro pede o nome (campo `display_name` da `north_profiles`); parar de derivar o nome do prefixo do e-mail. Contas existentes mantêm o nome atual como valor inicial.
-*Aceite:* cadastro novo grava o nome digitado; conta antiga continua com o nome que tinha.
+**A2.1 Nome de exibição.** O cadastro pede o nome (campo `display_name` da `north_profiles`); parar de derivar o nome do prefixo do e-mail. Não há contas antigas a preservar (DEC-016).
+*Aceite:* cadastro novo grava o nome digitado.
 
 **A2.2 Estado da conta.** Migration com o estado protegido da conta, ligado a `north_profiles(user_id)`: `account_status` (`pending_email`, `active`, `locked`, `suspended`, `deletion_requested`), `age_status` (`NOT_STARTED`, `PENDING`, `VERIFIED`, `NOT_ELIGIBLE`, `INCONCLUSIVE`, `EXPIRED`, `REVOKED`), datas de mudança e código de motivo (sem texto livre). O usuário só **lê** o próprio estado; mudança só por funções do servidor. Tabela de transições permitidas documentada e testada.
 *Aceite:* o navegador não consegue alterar nenhum desses campos, nem pela API nem pelo papel `north_app` direto no banco (teste com RLS); transição proibida é recusada.
-**Contas já existentes** (criadas antes do 18+): a regra de migração delas é decisão do humano — registrar opções em `DECISOES.md` (ex.: ficam `age_status = NOT_STARTED` e precisam verificar no próximo acesso) e levar ao Gate A2.
+**Contas já existentes:** não há (DEC-016): o banco é recriado no Gate F0 e nenhuma conta anterior ao 18+ é considerada. `pending_email` não é gravado: vem de `"user"."emailVerified"` (DEC-017).
 
 **A2.3 Papéis (RBAC).** Papéis `user`, `support`, `admin`, ligados a `north_profiles`. Ninguém se promove: o primeiro admin é criado por script que só o humano roda (`scripts/admin/promover-admin.mjs`). Permissões checadas no servidor.
 *Aceite:* teste prova que `user` e `support` não alcançam rota administrativa por chamada direta.
@@ -80,7 +81,7 @@ Conta de menor, de responsável ou modo infantil · reconstruir login, cadastro,
 
 **A2.9 `GET /api/account/me`.** Devolve só dados da própria conta: nome, e-mail, estado da conta e do 18+. Nada de outra conta, nada de dado interno.
 
-🛑 **Gate A2** — o humano aprova: regra das contas antigas, política de sessão e a demonstração dos estados da conta.
+🛑 **Gate A2** — o humano aprova: política de sessão e a demonstração dos estados da conta (contas antigas: DEC-016).
 
 ## A3 — Motor de verificação 18+ (P0 — BL §4, §6.3, §8.1, §10 passo 3)
 
