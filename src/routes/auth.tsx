@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { AgeCheck } from "@/components/north/AgeCheck";
 import { Logo } from "@/components/north/Logo";
+import { stepFromSignUpError, type AgeStep } from "@/lib/age-step";
 import { authClient } from "@/lib/auth-client";
 import { DISPLAY_NAME_MAX, normalizeDisplayName } from "@/lib/display-name";
 import {
@@ -80,12 +82,22 @@ function AuthPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [resetToken, setResetToken] = useState<string | null>(null);
+  // A3.7: verificação 18+ antes do cadastro (métodos vêm do servidor).
+  const [ageMethods, setAgeMethods] = useState<string[]>([]);
+  const [ageStep, setAgeStep] = useState<AgeStep>("start");
 
   useEffect(() => {
     // Quais formas de entrar estão ativas neste ambiente (o Google só aparece se estiver configurado).
     void fetch("/api/auth-options", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : { google: false }))
-      .then((options: { google?: boolean }) => setGoogleEnabled(Boolean(options.google)))
+      .then((options: { google?: boolean; ageMethods?: unknown }) => {
+        setGoogleEnabled(Boolean(options.google));
+        setAgeMethods(
+          Array.isArray(options.ageMethods)
+            ? options.ageMethods.filter((m): m is string => typeof m === "string")
+            : [],
+        );
+      })
       .catch(() => setGoogleEnabled(false));
   }, []);
 
@@ -160,7 +172,11 @@ function AuthPage() {
         }, 1200);
       }
     } catch (error) {
-      setMessage(friendlyAuthError(error));
+      // A3.5/A3.7: cadastro recusado por falta de confirmação de idade → volta para a verificação.
+      const ageStepAfter =
+        mode === "criar" ? stepFromSignUpError((error as { code?: unknown } | null)?.code) : null;
+      if (ageStepAfter) setAgeStep(ageStepAfter);
+      else setMessage(friendlyAuthError(error));
     } finally {
       setBusy(false);
     }
@@ -177,6 +193,8 @@ function AuthPage() {
     // Sem erro: o navegador é redirecionado para o Google.
   }
 
+  // A3.7: no cadastro, o formulário (e o Google) só aparecem depois da maioridade confirmada.
+  const ageGate = mode === "criar" && ageStep !== "verified";
   const showPassword = mode !== "recuperar";
   const showEmail = mode !== "nova-senha";
   const intro: Record<Mode, string> = {
@@ -200,7 +218,9 @@ function AuthPage() {
           <p className="text-sm leading-relaxed text-muted-foreground">{intro[mode]}</p>
         </div>
 
-        {googleEnabled && (mode === "entrar" || mode === "criar") && (
+        {ageGate && <AgeCheck methods={ageMethods} step={ageStep} onStep={setAgeStep} />}
+
+        {googleEnabled && !ageGate && (mode === "entrar" || mode === "criar") && (
           <>
             <button
               type="button"
@@ -219,7 +239,16 @@ function AuthPage() {
           </>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        {mode === "criar" && ageStep === "verified" && (
+          <p
+            className="mb-3 text-center text-xs leading-relaxed text-muted-foreground"
+            data-age-step="verified"
+          >
+            Pronto, maioridade confirmada. Agora é só criar a sua conta.
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3" hidden={ageGate}>
           {mode === "criar" && (
             <input
               type="text"

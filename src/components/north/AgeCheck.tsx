@@ -1,0 +1,112 @@
+import { useState } from "react";
+
+import {
+  AGE_STEP_TEXT,
+  CAN_START,
+  stepFromError,
+  stepFromStatus,
+  type AgeStep,
+} from "@/lib/age-step";
+
+/**
+ * Verificação 18+ antes do cadastro (A3.7). A evidência vai direto para o servidor e não é
+ * guardada; o ticket volta num cookie HttpOnly que esta tela nunca lê (A3.4).
+ * Métodos: os que o servidor disser em /api/auth-options (`ageMethods`). O método "test" só
+ * existe no ambiente local e aparece com o aviso "ambiente de teste".
+ */
+type Props = {
+  methods: string[];
+  step: AgeStep;
+  onStep: (step: AgeStep) => void;
+};
+
+async function post(path: string, body: unknown) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  return { ok: res.ok, status: res.status, json };
+}
+
+const BUTTON =
+  "w-full rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground transition-all hover:shadow-[var(--shadow-glow)] disabled:opacity-50";
+const SECONDARY =
+  "w-full rounded-full border border-border bg-foreground/[0.04] px-5 py-3 text-sm text-foreground transition-colors hover:bg-foreground/[0.08] disabled:opacity-50";
+
+export function AgeCheck({ methods, step, onStep }: Props) {
+  const [busy, setBusy] = useState(false);
+
+  async function run(method: string, evidence: unknown) {
+    setBusy(true);
+    onStep("checking");
+    try {
+      const c = await post("/api/age-verification/challenge", { method });
+      if (!c.ok) return onStep(stepFromError(c.status, c.json.code));
+      const r = await post("/api/age-verification/complete", {
+        challengeId: c.json.challengeId,
+        evidence,
+      });
+      onStep(r.ok ? stepFromStatus(r.json.status) : stepFromError(r.status, r.json.code));
+    } catch {
+      onStep("unavailable");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const testMode = methods.includes("test");
+  const start = CAN_START.has(step);
+
+  return (
+    <div className="space-y-3" data-age-step={step}>
+      <p
+        role="status"
+        aria-live="polite"
+        className="text-center text-sm leading-relaxed text-foreground"
+      >
+        {AGE_STEP_TEXT[step]}
+      </p>
+
+      {start && methods.length === 0 && step !== "unavailable" && (
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+          {AGE_STEP_TEXT.unavailable}
+        </p>
+      )}
+
+      {start && testMode && (
+        <div className="space-y-2 rounded-2xl border border-dashed border-border px-4 py-3">
+          <p className="text-center text-xs text-muted-foreground">
+            Ambiente de teste — simular o resultado da verificação:
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            className={BUTTON}
+            onClick={() => run("test", { testOutcome: "VERIFIED" })}
+          >
+            {step === "start" ? "Confirmar minha idade" : "Tentar de novo"} (maior de idade)
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className={SECONDARY}
+            onClick={() => run("test", { testOutcome: "INCONCLUSIVE" })}
+          >
+            Simular: não deu para confirmar
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className={SECONDARY}
+            onClick={() => run("test", { testOutcome: "NOT_ELIGIBLE" })}
+          >
+            Simular: menor de 18
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -126,3 +126,9 @@ test("A3.4 não elegível e inconclusivo não recebem ticket", async () => {
     assert.equal(ticket, null);
   }
 });
+
+test("A3.7 a tela sabe quais métodos 18+ existem (local: só o de teste)", async () => {
+  const r = await fetch(`${APP_URL}/api/auth-options`);
+  const body = await r.json();
+  assert.deepEqual(body.ageMethods, ["test"]);
+});
