@@ -22,7 +22,7 @@
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | A2.6 `60f5c32` |
 | §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb` |
 | §2.2 | Sessão: expiração, revogação, dispositivos | A2.5, A2.10 (DEC-024) | A2.5 `fe52d30`; A2.10 `3c328ca` + `e92a063`; tela de dispositivos fora do plano (DEC-021) |
-| §2.2 | Limite de tentativas para produção | A2.7, A2.13 (DEC-024: por aparelho) | A2.7 `532e525` (por IP); A2.13 (por aparelho; hash no PROGRESSO) |
+| §2.2 | Limite de tentativas para produção | A2.7, A2.13 (DEC-024: por aparelho) | A2.7 `532e525` (por IP); A2.13 `37b489b` (por aparelho) |
 | §2.2 | Campo `display_name` próprio | A2.1 | A2.1 `f2a6218` |
 | §2.2 nota | Não criar segundo hash de senha | AGENTE regra 10 | — |
 | §2.3 | Não criar `users`/`user_sessions`/`password_resets` | AGENTE regra 10 | — |
@@ -40,7 +40,7 @@
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
 | §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | DEC-022 (método); itens 1–6 da DEC-020 ainda abertos para o jurídico |
 | §4.2 | 7 estados | A2.2, A3.1 | A2.2 `144c22d` (estados e transições) |
-| §4.3 | `AgeVerificationService` separado | A3.1 | |
+| §4.3 | `AgeVerificationService` separado | A3.1 | A3.1 (hash no PROGRESSO) |
 | §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | |
 | §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | |
 | §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | |
