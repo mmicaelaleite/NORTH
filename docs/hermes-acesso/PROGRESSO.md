@@ -103,9 +103,16 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Apresentação, seções, manifesto, **faixa de apoio CVV 188 / SAMU 192** e rodapé continuam para todos. Paleta, fontes, anel e textos de acolhimento não mudaram (só o bloco da conversa foi embrulhado na condição; o diff do `Hero` é quase todo indentação).
     - Linha de base no navegador (Docker em `f33352e`, antes desta mudança), visitante: caixa de texto **visível**, atalhos **visíveis**, anel **visível**; chamadas do navegador à API: `/api/history`.
     - `tsc` → exit 0; ESLint nos 3 arquivos → 0 problemas; `npm test` → 32/32.
-    - Prova no navegador depois do commit: ver a A1.5.
-    Commit: ver a A1.5 · arquivos: `src/components/north/Hero.tsx`, `src/components/north/CheckIn.tsx`, `src/components/north/Nav.tsx`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
-- [ ] **A1.5** Voz conforme o Gate A0
+    - **Prova no navegador** (Docker em `3f2d72e`, pasta limpa, sem cookie): caixa de texto **ausente**, "Ou escreva" **ausente**, atalhos (`#check-in`) **ausentes**; convite "Para conversar com a North, entre na sua conta." e botão "Entrar" **presentes**; faixa de apoio com 188 e 192 **presente**. Chamadas do navegador à API (fetch interceptado): só `/api/history` (que responde 401); **nenhuma** a `/api/chat` nem a `/api/voice-config`. Captura de tela vista: só o convite e o botão no lugar da conversa. O lado logado está na A1.6.
+    Commit: `3f2d72e` · arquivos: `src/components/north/Hero.tsx`, `src/components/north/CheckIn.tsx`, `src/components/north/Nav.tsx`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
+- [x] **A1.5** Voz conforme o Gate A0
+  Evidência (07/12/2026):
+    - `src/server/voice-config-handler.ts` (novo): `GET /api/voice-config` sem sessão → 401 (mesma resposta de `src/server/access.ts`); com sessão → 200 com a mesma abertura do módulo de persona de voz. `src/routes/api/voice-config.ts` só liga `sessionUser`. Comportamento da voz para quem está logado: igual (regra 12 intacta; `north-voice-persona.server.ts`, `ConversationContext` e `voice-transcripts.ts` não mudaram).
+    - Os outros caminhos de voz: a resposta falada passa por `POST /api/chat` com `voice: true` (fechado na A1.2, com teste); o anel de voz só monta com a conversa aberta (A1.4), então o visitante nem chega a pedir a abertura nem carrega o Whisper.
+    - Antes (Docker em `3f2d72e`): `GET /api/voice-config` sem sessão → **200** com a frase. Testes novos `src/server/voice-config.test.ts` (2): visitante 401 só com `{error}`; logado 200 com `NORTH_VOICE_OPENING`.
+    - `npm test` → **34/34**; `tsc` → exit 0; ESLint em `src/server` e `src/routes/api` → 0 problemas. `MAPA-ROTAS.md` atualizado (linha da voz e linha 7 da matriz: privada, DEC-019).
+    - Prova no Docker e no navegador depois do commit: ver a A1.6.
+    Commit: ver a A1.6 · arquivos: `src/server/voice-config-handler.ts`, `src/server/voice-config.test.ts` (novos); `src/routes/api/voice-config.ts`, `docs/hermes-acesso/MAPA-ROTAS.md`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`.
 - [ ] **A1.6** Inverter o e2e 🧪
 - [ ] 🛑 **Gate A1** (+ opções da A3.0 entregues) — aprovado pelo humano em: —
 

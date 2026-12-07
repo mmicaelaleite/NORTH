@@ -34,7 +34,7 @@ A classe **conta** é um detalhamento meu: o plano fala em pública/privada/admi
 | `POST /api/chat` | `src/routes/api/chat.ts` | Valida o corpo (400 se inválido), **depois** olha a sessão. Sem sessão: chama `generateWithAI()` com o `history` enviado pelo navegador e responde (não grava). Com sessão: contexto só do banco (ignora o `history` do corpo), grava a troca em `north_messages` e extrai lembranças para `north_memories` (2ª chamada à IA, `task: "memory"`). | Lê e grava (`withUser`). | **Sim, até 2 vezes por mensagem.** Visitante: 1. | **privada** | P0 do BL §3. A guarda tem de vir **antes** de ler o corpo e antes de qualquer chamada à IA; o campo `history` deixa de ser usado (A1.2). O texto e a voz usam a mesma rota (`voice: true`), então proteger aqui protege as duas. |
 | `GET /api/chat` | idem | A rota só tem `POST`; o `GET` cai na renderização da página e devolve a casca HTML com **200**. | Não. | Não. | (mesma rota) | Sem vazamento, mas o certo seria 404/405. Registro para a A6.1 (a matriz espera "não chama IA e não devolve dado"); corrigir só se for barato e sem mexer no roteador. |
 | `GET /api/history` | `src/routes/api/history.ts` | Sem sessão: **200** `{"account":null,"messages":[]}`. Com sessão: e-mail da conta + 200 mensagens mais recentes (RLS). | Lê (`withUser`). | Não. | **privada** | Contrato de API privada: sem sessão **401** (A1.3); depois da A2.4, conta não ativa ou sem 18+ → 403. O navegador passa a tratar o 401 mostrando a entrada, sem erro na tela. |
-| `GET /api/voice-config` | `src/routes/api/voice-config.ts` | **200** para qualquer um: `{"opening": "<frase de abertura da voz>"}`, tirada do módulo de persona de voz. | Não. | Não. | **privada** (recomendação) | Ver a seção "Decisão da voz" abaixo. |
+| `GET /api/voice-config` | `src/routes/api/voice-config.ts` | **200** para qualquer um: `{"opening": "<frase de abertura da voz>"}`, tirada do módulo de persona de voz. | Não. | Não. | **privada** (DEC-019) | Ver a seção "Decisão da voz" abaixo. Aplicado na A1.5. |
 | `GET /api/auth-options` | `src/routes/api/auth-options.ts` | **200** `{"google": false}` (hoje sem Google). | Não. | Não. | **pública** | A tela de login precisa saber, antes de existir sessão, quais formas de entrar estão ligadas. Não expõe segredo. A partir da A2.8, só diz `true` quando o Google estiver liberado **e** sob o 18+. |
 | `/api/auth/*` | `src/routes/api/auth/$.ts` → Better Auth 1.7.29 | Todas as rotas do login. Detalhe por grupo na tabela seguinte. | Conta, sessão, credenciais (tabelas do Better Auth). | Não. | **pública** ou **conta**, por grupo (tabela seguinte) | Cada endpoint tem a sua classe; os perigosos ficam **desligado**. |
 
@@ -71,6 +71,8 @@ A classe **conta** é um detalhamento meu: o plano fala em pública/privada/admi
 | rotas do `northdb` (conversas, exportação, preferências…) | F1.7, F2.x | **privada** por padrão | Toda rota nova que ler ou gravar dado de usuário entra aqui como privada e passa pela guarda central. |
 
 ## Decisão da voz: `/api/voice-config`
+
+> **Decidido no Gate A0 (DEC-019):** exige sessão válida; visitante recebe 401. Aplicado na A1.5.
 
 **O que é hoje.** Um `GET` sem sessão que devolve só a frase fixa de abertura da chamada de voz (definida em `src/lib/north-voice-persona.server.ts`). Não lê dado de ninguém e não chama a IA. A voz em si roda no navegador (transcrição do navegador ou Whisper local, fala do navegador, DEC-004); a única passagem dela pelo servidor que importa é `POST /api/chat` com `voice: true`, que já fica privada junto com o texto.
 
@@ -123,7 +125,7 @@ Toda resposta de recusa é curta, sem dizer o motivo técnico (regra 11), e nunc
 | 4 | `POST /api/chat` com corpo inválido | 401 (a sessão vem antes do corpo) | 403 | 401/403 | 400 | — | 400 | 400 | V: 400 (o corpo vem antes) |
 | 5 | `GET /api/chat` (método errado) | 404/405 ou casca sem dado · IA ✗ | idem | idem | idem | — | idem | idem | 200 com a casca HTML · IA ✗ |
 | 6 | `GET /api/history` | 401 | 403 | 401/403 | 200 · própria | só as mensagens de B (0 de A, mesmo tentando parâmetros) | 200 · própria | 200 · própria | V: **200** `{"account":null,"messages":[]}`; B→A: 0 de A (fixtures + e2e) |
-| 7 | `GET /api/voice-config` (se o Gate aprovar **privada**) | 401 | 403 | 401/403 | 200 `{opening}` | — (sem dado de usuário) | 200 | 200 | V: 200 |
+| 7 | `GET /api/voice-config` (privada, DEC-019) | 401 | 403 | 401/403 | 200 `{opening}` | — (sem dado de usuário) | 200 | 200 | V: 200 |
 | 8 | `GET /api/auth-options` | 200 | 200 | 200 | 200 | — | 200 | 200 | 200 `{"google":false}` |
 | 9 | Página `/` | 200: apresentação + faixa CVV/SAMU; **sem** caixa de conversa, **sem** anel de voz; **nenhuma** chamada a `/api/chat` ou `/api/history` sai do navegador | 200: apresentação + aviso acolhedor do estado do 18+ (A3.7), sem conversa | 200: apresentação + aviso acolhedor, sem conversa | conversa e voz | — | conversa | conversa | V vê a caixa e o anel e conversa |
 | 10 | Página `/auth` | 200 | redireciona para `/` (que mostra o aviso) | idem | redireciona para `/` | — | idem | idem | 200; com sessão vai para `/` |

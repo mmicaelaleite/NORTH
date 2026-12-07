@@ -1,19 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { NORTH_VOICE_OPENING } from "@/lib/north-voice-persona.server";
+import { sessionUser } from "@/server/auth";
+import { createVoiceConfigHandler } from "@/server/voice-config-handler";
 
 /**
- * Configuração da chamada de voz para o navegador.
- * A abertura vem do módulo editável de persona de voz (fonte única das instruções de fala).
+ * Configuração da chamada de voz para o navegador (só com sessão, DEC-019).
+ * A lógica fica em `src/server/voice-config-handler.ts`; a abertura vem do módulo de persona de voz.
  */
+const handleVoiceConfig = createVoiceConfigHandler({ getUser: sessionUser });
+
 export const Route = createFileRoute("/api/voice-config")({
   server: {
     handlers: {
-      GET: () =>
-        Response.json(
-          { opening: NORTH_VOICE_OPENING },
-          { headers: { "cache-control": "no-store" } },
-        ),
+      GET: ({ request }) => handleVoiceConfig(request),
     },
   },
 });
