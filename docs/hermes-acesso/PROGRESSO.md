@@ -6,14 +6,28 @@
 
 ## Pedidos ao humano
 
-- (07/12) Antes da A0.1: rodar o roteiro Docker do Gate F0 do `northdb` (DEC-018) e fechar o Word para mover o `.docx` da raiz para `material-de-apoio/`.
+- ~~(07/12) Antes da A0.1: rodar o roteiro Docker do Gate F0 do `northdb` (DEC-018) e fechar o Word para mover o `.docx` da raiz para `material-de-apoio/`.~~ Resolvido: Gate F0 aprovado (`aa2b1e9`), confirmado pelo humano em 07/12; git limpo.
 
 ## Decisões já tomadas antes do início (07/12/2026)
 
 DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticket), DEC-017 (`pending_email` vem do Better Auth), DEC-018 (Gate F0 antes; Word fora do git). A2.0 continua aberta.
 
 ## A0 — Linha de base e mapa de acesso
-- [ ] **A0.1** Linha de base
+- [x] **A0.1** Linha de base
+  Evidência (07/12/2026, sem alterar código; tudo rodado de dentro do container contra o Docker do humano):
+    - `git status` → `On branch main`, `up to date with 'origin/main'`, `nothing to commit, working tree clean` (o git pediu `safe.directory`; rodado `git config --global --add safe.directory /workspace/north`, AGENTE regra 19).
+    - `git log --oneline -5` → `aa2b1e9 Gate F0 aprovado (06/12)…`, `b4af4ca docs: DEC-015 a DEC-018…`, `659fe83 docs(hermes-acesso): comando simples…`, `b3a9f23 docs: pacote do agente northacesso…`, `d8cff95 Desativa o agente de marketing…`.
+    - `migrate.mjs --status` → `0001_fundacao`, `0002_auth`, `0003_north_base`, `0004_f0_fundacao`: todas `aplicada` (exit 0). Última migration em `db/migrations`: `0004` → a próxima minha será `0005_aX_y_…`.
+    - Estado do `northdb` (`docs/hermes-banco/PROGRESSO.md`): F0.1–F0.8 + DEC-013 `[x]`; **Gate F0 aprovado em 06/12/2026** (commit `aa2b1e9`); FL (FL.4b, 5b, 7b, 9b, 12b) e F1–F17 abertas; **nada pela metade** (sem alteração sem commit; F1 não começou; F1.1 `north_profiles` não existe, depende da A2.0). `northdb` parado por ordem do humano.
+    - Serviços: `GET http://host.docker.internal:8080/api/auth-options` → 200; Mailpit `:8025` → 200. Hosts no `.env` (só os nomes, sem valores): `localhost` ×5, `host.docker.internal` ×1; **nenhum endereço de produção**.
+    - Banco antes dos testes: 0 contas, 0 sessões, 0 mensagens, 0 lembranças (banco recriado no Gate F0).
+    - `npm test` → **21/21** (exit 0). `npm run test:db` → **9/9**. `npm run test:fixtures` (`E2E_APP_URL`/`E2E_DB_HOST` locais) → **6/6**. `npm run test:worker` (extra, com o container no ar) → **5/5**. `tsc --noEmit` → **exit 0** (~25 s). `git-ready-check` → OK (174 arquivos, 1,09 MB).
+    - e2e 🧪 (`tests/e2e/login-chat.e2e.mjs` contra o `north-app`) → **21/21** (exit 0). Atenção: a verificação **"visitante sem login conversa sem gravar nada" PASSOU**, ou seja, **hoje um visitante sem conta recebe resposta da IA** (falha P0 do BL §3, confirmada na prática; corrigida na A1).
+    - Banco depois dos testes: 0 contas, 0 sessões, 0 mensagens, 0 lembranças (os testes limpam o que criam).
+    - Sondagens sem sessão (só leitura, nenhuma chamada à IA): `GET /api/history` → 200 `{"account":null,"messages":[]}`; `GET /api/voice-config` → 200; `GET /api/auth/get-session` → 200 (`null`); `GET /api/auth/list-sessions` → 401; `POST /api/auth/delete-user` → 401; `POST /api/chat` com corpo inválido → 400 (o corpo é validado **antes** da sessão); `GET /api/chat` → 200 com a casca HTML do app (rota só tem POST; sem dado, mas o código deveria ser 404/405).
+    - Observação: o e2e imprime no terminal o texto da resposta da IA e da lembrança extraída (dados sintéticos do teste, não de usuário). Contraria o espírito da regra 5; proposta de ajuste na A1.6 (não alterado agora: A0.1 não muda código).
+    Falhas: nenhuma nos testes. A única "falha" é de produto: o visitante conversa com a IA (esperado nesta linha de base).
+    Commit: ver o hash registrado na A0.2 · arquivos: `docs/hermes-acesso/PROGRESSO.md`
 - [ ] **A0.2** Mapa de rotas
 - [ ] **A0.3** Matriz de testes de acesso
 - [ ] 🛑 **Gate A0** — aprovado pelo humano em: —

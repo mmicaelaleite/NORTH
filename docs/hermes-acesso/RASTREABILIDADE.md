@@ -17,7 +17,7 @@
 | §1.1 P1 | Painel administrativo mínimo | A4.1–A4.5 | |
 | §1.1 P2 | LGPD, inventário, direitos, RIPD, retenção, transferência | A5.1, A5.2 (rascunhos); execução da F2 é do `northdb` | |
 | §1.1 P3 | Memória F1–F16, observabilidade, backups, escala | Fora: plano do `northdb` | — |
-| §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra, Gate A0 decide se a A1 espera | |
+| §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra (Gate F0 aprovado em 06/12, `aa2b1e9`; DEC-018 tirou a pergunta do Gate A0) | A0.1 (hash no PROGRESSO) |
 | §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | |
 | §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | |
