@@ -1,6 +1,7 @@
 import { sessionAccount } from "@/server/auth";
 import { createAccessGuard, type AccountState } from "@/server/access";
 import { withUser } from "@/server/db";
+import { emailVerificationRequired } from "@/server/env";
 
 /**
  * Guarda central ligada ao login (Better Auth) e ao Postgres (A2.3/A2.4).
@@ -39,7 +40,7 @@ async function loadAccount(userId: string): Promise<AccountState | null> {
 export const requireAccess = createAccessGuard({
   getUser: sessionAccount,
   loadAccount,
-  emailVerificationRequired: () => false,
+  emailVerificationRequired: () => emailVerificationRequired(),
   requireAgeVerified: REQUIRE_AGE_VERIFIED,
   logDenied: (reason, userId) =>
     console.warn(`[north-access] acesso negado (motivo=${reason}, user_id=${userId ?? "-"})`),

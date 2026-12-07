@@ -4,18 +4,19 @@ import { APIError } from "better-auth/api";
 import { normalizeDisplayName } from "@/lib/display-name";
 
 import { getPool } from "./db";
+import { emailVerificationRequired } from "./env";
 import { escapeHtml, sendMail } from "./mail";
 import { SESSION_POLICY } from "./session-policy";
 
 /**
  * Login da North (Better Auth) sobre o próprio Postgres — tabelas em db/migrations/0002_auth.sql.
  * - E-mail e senha, com redefinição de senha por e-mail.
- * - Confirmação de e-mail opcional (AUTH_REQUIRE_EMAIL_VERIFICATION=true em produção).
+ * - Confirmação de e-mail: SEMPRE em produção (NORTH_ENV, DEC-015/A2.6); no local, segue
+ *   AUTH_REQUIRE_EMAIL_VERIFICATION.
  * - Google opcional: só é ativado quando GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET existem.
  * - Sessão em cookie httpOnly; o servidor valida com `auth.api.getSession({ headers })`.
  */
 const env = (name: string) => process.env[name]?.trim() || undefined;
-const isOn = (name: string) => ["1", "true", "yes", "on"].includes((env(name) ?? "").toLowerCase());
 
 export const googleEnabled = Boolean(env("GOOGLE_CLIENT_ID") && env("GOOGLE_CLIENT_SECRET"));
 
@@ -45,7 +46,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
-    requireEmailVerification: isOn("AUTH_REQUIRE_EMAIL_VERIFICATION"),
+    requireEmailVerification: emailVerificationRequired(),
     revokeSessionsOnPasswordReset: true,
     async sendResetPassword({ user, url }) {
       const mail = emailLayout(
@@ -58,7 +59,7 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: isOn("AUTH_REQUIRE_EMAIL_VERIFICATION"),
+    sendOnSignUp: emailVerificationRequired(),
     autoSignInAfterVerification: true,
     async sendVerificationEmail({ user, url }) {
       const mail = emailLayout(
