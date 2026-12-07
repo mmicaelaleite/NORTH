@@ -126,13 +126,14 @@ test("north_app não executa as funções de mudança (liberadas só na A4.2/A5.
 });
 
 test("transição permitida muda o estado, a data e o código de motivo", async () => {
+  // (desde a A2.11 a suspensão é só pela escada: aqui usa-se o bloqueio, que segue a tabela)
   const antes = await state(A);
-  await admin.query("select north_account_set_status($1, 'suspended', 'admin_suspend')", [A]);
+  await admin.query("select north_account_set_status($1, 'locked', 'security_lock')", [A]);
   const depois = await state(A);
-  assert.equal(depois.account_status, "suspended");
-  assert.equal(depois.account_status_reason, "admin_suspend");
+  assert.equal(depois.account_status, "locked");
+  assert.equal(depois.account_status_reason, "security_lock");
   assert.ok(depois.account_status_changed_at > antes.account_status_changed_at);
-  await admin.query("select north_account_set_status($1, 'active', 'admin_reactivate')", [A]);
+  await admin.query("select north_account_set_status($1, 'active', 'admin_unlock')", [A]);
   assert.equal((await state(A)).account_status, "active");
 });
 
@@ -163,7 +164,7 @@ test("motivo precisa ser código (sem texto livre)", async () => {
 
 test("ir para suspended/locked/deletion_requested ou revogar o 18+ encerra as sessões da conta", async () => {
   for (const [label, ...steps] of [
-    ["suspended", "select north_account_set_status($1, 'suspended', 'admin_suspend')"],
+    ["suspended", "select north_account_suspend($1, 'admin_suspend')"],
     ["locked", "select north_account_set_status($1, 'locked', 'security_lock')"],
     [
       "deletion_requested",

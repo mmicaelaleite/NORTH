@@ -120,7 +120,7 @@ test("A2.3 rota administrativa por chamada direta: visitante 401, user e support
   assert.deepEqual(await comoAdmin.json(), { ok: true });
 
   // papel admin não vale com a conta suspensa (e a suspensão encerra a sessão)
-  await admin.query("select north_account_set_status($1, 'suspended', 'admin_suspend')", [u.id]);
+  await admin.query("select north_account_suspend($1, 'admin_suspend')", [u.id]);
   const suspenso = await u.b.request("/api/admin/status");
   assert.equal(suspenso.status, 401);
   await suspenso.text();
@@ -185,7 +185,7 @@ test("A2.5 sessão dura 7 dias sem uso (cookie e banco)", async () => {
 
 test("A2.5 suspender, bloquear, pedir exclusão ou revogar o 18+ derruba TODAS as sessões na chamada seguinte (BL §8.1)", async () => {
   for (const [label, steps] of [
-    ["suspended", ["select north_account_set_status($1, 'suspended', 'admin_suspend')"]],
+    ["suspended", ["select north_account_suspend($1, 'admin_suspend')"]],
     ["locked", ["select north_account_set_status($1, 'locked', 'security_lock')"]],
     ["deletion", ["select north_account_set_status($1, 'deletion_requested', 'user_request')"]],
     [

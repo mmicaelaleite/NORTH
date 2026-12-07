@@ -19,6 +19,8 @@ export type AccountMe = {
   /** "pending_email" é derivado (DEC-017): conta ativa com e-mail não confirmado quando exigido. */
   accountStatus: AccountState["accountStatus"] | "pending_email";
   ageStatus: AgeStatus;
+  /** fim da suspensão (ISO), só quando a conta está suspensa (A2.11) */
+  suspendedUntil?: string;
 };
 
 export function createAccountMeHandler(deps: AccountMeDeps) {
@@ -35,6 +37,9 @@ export function createAccountMeHandler(deps: AccountMeDeps) {
       emailVerified: user.emailVerified,
       accountStatus: pendingEmail ? "pending_email" : account.accountStatus,
       ageStatus: account.ageStatus,
+      ...(account.accountStatus === "suspended" && account.suspendedUntil
+        ? { suspendedUntil: account.suspendedUntil }
+        : {}),
     };
     return Response.json(me, { headers: { "cache-control": "no-store" } });
   };

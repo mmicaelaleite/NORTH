@@ -86,3 +86,32 @@ test("A2.10 sessão nova continua com 7 dias sem uso", async () => {
   );
   assert.ok(Math.abs(rows[0].s - (7 * DAY) / 1000) < 120);
 });
+
+test("A2.11 suspensão tem data de término e, vencida, a conta volta a funcionar sozinha", async () => {
+  const u = await signUp("escada");
+  const until = (await admin.query("select north_account_suspend($1, 'admin_suspend') u", [u.id]))
+    .rows[0].u;
+  const h = Math.round((until.getTime() - Date.now()) / 36e5);
+  assert.equal(h, 32, "1ª suspensão: 32 horas");
+  // o prazo vence
+  await admin.query(
+    "update north_account_state set suspended_until = now() - interval '1 minute' where user_id = $1",
+    [u.id],
+  );
+  const r = await authRequest(u.b, "/api/auth/sign-in/email", {
+    method: "POST",
+    body: { email: u.email, password: u.password },
+  });
+  assert.equal(r.status, 200);
+  await r.text();
+  const hist = await u.b.request("/api/history");
+  assert.equal(hist.status, 200);
+  await hist.text();
+  const s = (
+    await admin.query(
+      "select account_status, suspension_count from north_account_state where user_id = $1",
+      [u.id],
+    )
+  ).rows[0];
+  assert.deepEqual(s, { account_status: "active", suspension_count: 1 });
+});

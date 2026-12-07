@@ -15,13 +15,16 @@ export const REQUIRE_AGE_VERIFIED = false;
 /** Perfil + estado da conta, lidos como o próprio usuário (RLS). */
 export async function loadAccount(userId: string): Promise<AccountState | null> {
   return withUser(userId, async (tx) => {
+    // A2.11: suspensão vencida volta a 'active' antes de qualquer leitura (só a própria conta).
+    await tx.query("select north_account_lift_expired_suspension()");
     const { rows } = await tx.query<{
       display_name: string | null;
       account_status: AccountState["accountStatus"];
       age_status: AccountState["ageStatus"];
       role: AccountState["role"];
+      suspended_until: Date | null;
     }>(
-      `select p.display_name, s.account_status, s.age_status, s.role
+      `select p.display_name, s.account_status, s.age_status, s.role, s.suspended_until
          from north_profiles p
          join north_account_state s on s.user_id = p.user_id
         where p.user_id = $1`,
@@ -34,6 +37,7 @@ export async function loadAccount(userId: string): Promise<AccountState | null> 
       accountStatus: row.account_status,
       ageStatus: row.age_status,
       role: row.role,
+      suspendedUntil: row.suspended_until ? row.suspended_until.toISOString() : null,
     };
   });
 }

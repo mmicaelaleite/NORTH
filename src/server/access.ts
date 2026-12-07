@@ -46,6 +46,8 @@ export type SessionAccount = { id: string; email: string; name: string; emailVer
 export type AccountState = {
   displayName: string | null;
   accountStatus: AccountStatus;
+  /** fim da suspensão atual (ISO), quando suspensa (A2.11) */
+  suspendedUntil?: string | null;
   ageStatus: AgeStatus;
   role: Role;
 };

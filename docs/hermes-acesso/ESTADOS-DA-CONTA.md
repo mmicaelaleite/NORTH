@@ -35,7 +35,15 @@ Transições permitidas da conta:
 | suspended | locked |
 | suspended | deletion_requested |
 
-`deletion_requested` não volta (decisão pendente para o Gate A2: permitir cancelar o pedido dentro de um prazo?).
+`deletion_requested` não volta (DEC-024: desistência não definida; pedido normal bloqueia por 6 meses, A5.4).
+
+### Suspensão: escada e prazo (A2.11, DEC-024)
+
+- Toda suspensão tem **data de término** (`suspended_until`) e segue a escada pelo número de suspensões da conta (`suspension_count`): **1ª 32 horas, 2ª 48 horas, 3ª 7 dias, 4ª e seguintes 30 dias**.
+- Suspender só por `north_account_suspend(user, motivo, ator)`; `north_account_set_status` recusa ir para `suspended` e recusa sair de `suspended` para `active` antes do prazo.
+- Ao vencer, a conta volta sozinha para `active` (motivo `suspension_expired`) na próxima vez que o app olha o estado dela.
+- Antes do prazo, só `north_account_release_suspension(user, ator, motivo)`, que exige ator com papel `admin` e grava quem liberou (`account_status_actor`). A liberação não volta a escada ao começo.
+- Login de conta suspensa: recusado com a data de término (A2.12).
 
 ## Estado do 18+
 

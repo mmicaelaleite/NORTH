@@ -61,6 +61,19 @@ describe("A2.9 GET /api/account/me", () => {
     }
   });
 
+  it("conta suspensa mostra até quando (A2.11)", async () => {
+    const until = "2026-12-09T03:00:00.000Z";
+    const res = await handler(USER, {
+      ...ACTIVE,
+      accountStatus: "suspended",
+      suspendedUntil: until,
+    }).h(req());
+    const body = (await res.json()) as { suspendedUntil?: string };
+    assert.equal(body.suspendedUntil, until);
+    const ativa = (await (await handler(USER, ACTIVE).h(req())).json()) as Record<string, unknown>;
+    assert.equal("suspendedUntil" in ativa, false);
+  });
+
   it("pending_email é derivado quando a confirmação é exigida (DEC-017)", async () => {
     const res = await handler(USER, ACTIVE, true).h(req());
     assert.equal(((await res.json()) as { accountStatus: string }).accountStatus, "pending_email");
