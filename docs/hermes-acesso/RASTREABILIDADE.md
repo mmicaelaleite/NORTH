@@ -21,8 +21,8 @@
 | §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | A2.7 `532e525` (testes) |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | A2.6 `60f5c32` |
 | §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb` |
-| §2.2 | Sessão: expiração, revogação, dispositivos | A2.5, A2.10 (DEC-024) | A2.5 `fe52d30`; tela de dispositivos fora do plano (DEC-021) |
-| §2.2 | Limite de tentativas para produção | A2.7, A2.13 (DEC-024: por aparelho) | A2.7 `532e525` (por IP) |
+| §2.2 | Sessão: expiração, revogação, dispositivos | A2.5, A2.10 (DEC-024) | A2.5 `fe52d30`; A2.10 `3c328ca` + `e92a063`; tela de dispositivos fora do plano (DEC-021) |
+| §2.2 | Limite de tentativas para produção | A2.7, A2.13 (DEC-024: por aparelho) | A2.7 `532e525` (por IP); A2.13 (por aparelho; hash no PROGRESSO) |
 | §2.2 | Campo `display_name` próprio | A2.1 | A2.1 `f2a6218` |
 | §2.2 nota | Não criar segundo hash de senha | AGENTE regra 10 | — |
 | §2.3 | Não criar `users`/`user_sessions`/`password_resets` | AGENTE regra 10 | — |
@@ -50,7 +50,7 @@
 | §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | |
 | §4.4 | Motor próprio não cria fonte oficial | A3.0 | registrado na DEC-020 (M3 não viável sem especificação oficial) |
 | §5.1 | Nome, status, autorização 18+, último acesso, papel, plano | A2.1, A2.2, A2.3; último acesso e plano: propostas em `DECISOES.md` na A2.2 | |
-| §5.2 | Listar, ativar/suspender/bloquear/encerrar, revogar sessões | A2.11 (escada de suspensão, DEC-024), A2.12, A4.2 | |
+| §5.2 | Listar, ativar/suspender/bloquear/encerrar, revogar sessões | A2.11 (escada de suspensão, DEC-024), A2.12, A4.2 | A2.11 `1b077d5`; A2.12 `bcc8b86` |
 | §5.2 | Aprovar verificação por operador autorizado | A4.3 | |
 | §5.2 | Indicadores sem expor conversas | A4.2 (proibição), proposta em `DECISOES.md` | |
 | §5.2 | MFA obrigatório para admin; opcional para usuário | A4.1 | |

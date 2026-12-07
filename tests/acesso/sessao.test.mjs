@@ -6,7 +6,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { adminClient } from "../helpers/db.mjs";
-import { authRequest, browser, assertAppUp } from "../helpers/users.mjs";
+import { APP_URL, authRequest, browser, assertAppUp } from "../helpers/users.mjs";
 
 await assertAppUp();
 const admin = await adminClient();
@@ -149,4 +149,72 @@ test("A2.12 senha errada de conta suspensa continua a resposta comum (não revel
   });
   assert.equal(r.status, 401);
   assert.equal((await r.json()).code, "INVALID_EMAIL_OR_PASSWORD");
+});
+
+/** Login direto, com cookie do aparelho e IP escolhidos (x-forwarded-for, aceito pelo login local). */
+async function loginFrom({ device, ip }, email, password) {
+  const headers = { "content-type": "application/json", origin: APP_URL, "x-forwarded-for": ip };
+  if (device) headers.cookie = `north_device=${device}`;
+  const r = await fetch(`${APP_URL}/api/auth/sign-in/email`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ email, password }),
+  });
+  const set = /north_device=([^;]+)/.exec(r.headers.get("set-cookie") ?? "")?.[1];
+  return { status: r.status, body: await r.json().catch(() => ({})), device: set ?? device };
+}
+const ipDeTeste = () => `198.51.100.${1 + Math.floor(Math.random() * 250)}`;
+
+test("A2.13 10 falhas seguidas bloqueiam o APARELHO (não a conta), com aviso de tentativas restantes", async () => {
+  const alvo = await signUp("alvo");
+  const outra = await signUp("outra");
+  // cada tentativa vem de um IP diferente: só o cookie do aparelho acumula (e o limite de 3 por
+  // 10 s do Better Auth, por IP, não interfere)
+  let r = await loginFrom({ ip: ipDeTeste() }, alvo.email, "senha-errada-123");
+  assert.equal(r.status, 401);
+  assert.ok(r.device, "o login cria o cookie do aparelho");
+  const device = r.device;
+  const avisos = [];
+  for (let n = 2; n <= 9; n++) {
+    r = await loginFrom({ device, ip: ipDeTeste() }, alvo.email, "senha-errada-123");
+    assert.equal(r.status, 401, `tentativa ${n}`);
+    assert.equal(r.body.code, "INVALID_EMAIL_OR_PASSWORD");
+    avisos.push(r.body.attemptsLeft);
+  }
+  assert.deepEqual(avisos, [undefined, undefined, undefined, 5, 4, 3, 2, 1]);
+  r = await loginFrom({ device, ip: ipDeTeste() }, alvo.email, "senha-errada-123");
+  assert.equal(r.status, 429);
+  assert.equal(r.body.code, "DEVICE_BLOCKED");
+  const horas = Math.round((new Date(r.body.blockedUntil).getTime() - Date.now()) / 36e5);
+  assert.equal(horas, 32);
+
+  // o aparelho bloqueado não entra nem com a senha certa, nem em outra conta
+  for (const u of [alvo, outra]) {
+    const x = await loginFrom({ device, ip: ipDeTeste() }, u.email, u.password);
+    assert.equal(x.status, 429);
+    assert.equal(x.body.code, "DEVICE_BLOCKED");
+  }
+  // a conta alvo NÃO é suspensa: entra de outro aparelho
+  const outroAparelho = await loginFrom({ ip: ipDeTeste() }, alvo.email, alvo.password);
+  assert.equal(outroAparelho.status, 200);
+  const estado = (
+    await admin.query("select account_status from north_account_state where user_id = $1", [
+      alvo.id,
+    ])
+  ).rows[0].account_status;
+  assert.equal(estado, "active");
+});
+
+test("A2.13 um acerto zera as falhas seguidas do aparelho", async () => {
+  const u = await signUp("zera");
+  let r = await loginFrom({ ip: ipDeTeste() }, u.email, "senha-errada-123");
+  const device = r.device;
+  for (let n = 0; n < 7; n++)
+    r = await loginFrom({ device, ip: ipDeTeste() }, u.email, "senha-errada-123");
+  assert.equal(r.body.attemptsLeft, 2);
+  r = await loginFrom({ device, ip: ipDeTeste() }, u.email, u.password);
+  assert.equal(r.status, 200);
+  r = await loginFrom({ device, ip: ipDeTeste() }, u.email, "senha-errada-123");
+  assert.equal(r.status, 401);
+  assert.equal(r.body.attemptsLeft, undefined, "o contador recomeçou");
 });

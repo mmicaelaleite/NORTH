@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/north/Logo";
 import { authClient } from "@/lib/auth-client";
 import { DISPLAY_NAME_MAX, normalizeDisplayName } from "@/lib/display-name";
-import { accountSuspendedMessage } from "@/lib/login-block-messages";
+import {
+  accountSuspendedMessage,
+  attemptsLeftMessage,
+  deviceBlockedMessage,
+} from "@/lib/login-block-messages";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -40,11 +44,15 @@ function friendlyAuthError(error: AuthError | unknown): string {
     message?: string;
     status?: number;
     suspendedUntil?: unknown;
+    blockedUntil?: unknown;
+    attemptsLeft?: unknown;
   };
   const text = `${e.code ?? ""} ${e.message ?? ""}`.toLowerCase();
   if (e.code === "ACCOUNT_SUSPENDED") return accountSuspendedMessage(e.suspendedUntil);
+  if (e.code === "DEVICE_BLOCKED") return deviceBlockedMessage(e.blockedUntil);
+  const left = attemptsLeftMessage(e.attemptsLeft);
   if (text.includes("invalid_email_or_password") || text.includes("invalid email or password"))
-    return "E-mail ou senha não conferem. Confere e tenta de novo?";
+    return `E-mail ou senha não conferem. Confere e tenta de novo?${left ? ` ${left}` : ""}`;
   if (text.includes("email_not_verified") || text.includes("email not verified"))
     return "Falta confirmar o seu e-mail. Procura a mensagem que eu te mandei (vale olhar o spam).";
   if (text.includes("user_already_exists") || text.includes("already exists"))
