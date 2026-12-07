@@ -27,8 +27,17 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Sondagens sem sessão (só leitura, nenhuma chamada à IA): `GET /api/history` → 200 `{"account":null,"messages":[]}`; `GET /api/voice-config` → 200; `GET /api/auth/get-session` → 200 (`null`); `GET /api/auth/list-sessions` → 401; `POST /api/auth/delete-user` → 401; `POST /api/chat` com corpo inválido → 400 (o corpo é validado **antes** da sessão); `GET /api/chat` → 200 com a casca HTML do app (rota só tem POST; sem dado, mas o código deveria ser 404/405).
     - Observação: o e2e imprime no terminal o texto da resposta da IA e da lembrança extraída (dados sintéticos do teste, não de usuário). Contraria o espírito da regra 5; proposta de ajuste na A1.6 (não alterado agora: A0.1 não muda código).
     Falhas: nenhuma nos testes. A única "falha" é de produto: o visitante conversa com a IA (esperado nesta linha de base).
-    Commit: ver o hash registrado na A0.2 · arquivos: `docs/hermes-acesso/PROGRESSO.md`
-- [ ] **A0.2** Mapa de rotas
+    Commit: `3456038` · arquivos: `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`
+- [x] **A0.2** Mapa de rotas
+  Evidência (07/12/2026): criado `docs/hermes-acesso/MAPA-ROTAS.md` com as 3 páginas (`/`, `/auth`, `/sitemap.xml`), a casca `__root.tsx`, os estáticos e as 5 rotas de API (`/api/chat`, `/api/history`, `/api/voice-config`, `/api/auth-options`, `/api/auth/*`), mais os 30 endpoints do Better Auth 1.7.29 instalado (lidos do pacote), agrupados, e as rotas previstas no plano. Cada linha diz o que a rota faz, se lê/grava dado de usuário, se chama a IA, a classe proposta e o motivo.
+    - Classes: pública, privada, administrativa (do plano) + **conta** (detalhamento meu: rotas de sessão do Better Auth que precisam funcionar mesmo com conta suspensa ou sem 18+, como sair e trocar a senha; não chamam IA nem leem memória) + **desligado** (`delete-user`, `change-email`, Google). Vai ao Gate A0.
+    - `/` → apresentação **pública** (com a faixa CVV/SAMU) + área da conversa **privada**; recomendação: mesma URL, conversa só aparece para quem pode.
+    - `/api/voice-config` → recomendação **privada**, com 4 motivos (seção "Decisão da voz"); efeito nulo para quem está logado (conferido: `VoiceCall` → `voice.start(opening?)` aceita abertura ausente, `src/hooks/use-backup-voice.ts:313`).
+    - Achados registrados: `/api/chat` valida o corpo antes da sessão; `GET /api/chat` devolve a casca HTML com 200; `delete-user` e `change-email` estão desligados (`deleteUser.enabled`/`changeEmail.enabled` ausentes em `auth.ts`) e `delete-user` precisa continuar assim (regra 13); e2e imprime texto de resposta da IA.
+    - Conferência automática nova: `tests/acesso/mapa-rotas.test.mjs` (lê `src/routes/` e `src/routeTree.gen.ts` e exige uma linha com classe no mapa para cada rota).
+      Prova de que pega falha: antes do mapa existir → 1/3 (ENOENT); com uma cópia do mapa sem a linha da voz (`MAPA_ROTAS_FILE=…`) → falha `rotas sem classificação no mapa: /api/voice-config`; com o mapa → **3/3**.
+    - Regressão: `npm test` → 21/21; `tsc --noEmit` → exit 0; `git-ready-check` → OK. Código do app não mudou (só documento e um teste em `tests/`), então o e2e não foi repetido: vale o 21/21 da A0.1.
+    Commit: ver o hash registrado na A0.3 · arquivos: `docs/hermes-acesso/MAPA-ROTAS.md`, `tests/acesso/mapa-rotas.test.mjs` (novos); `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md` (alterados). Arquivos compartilhados com o `northdb`: nenhum.
 - [ ] **A0.3** Matriz de testes de acesso
 - [ ] 🛑 **Gate A0** — aprovado pelo humano em: —
 

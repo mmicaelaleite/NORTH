@@ -9,7 +9,7 @@
 | §1.1 P0 | Método 18+ definido | A3.0 | |
 | §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | |
 | §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | |
-| §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | |
+| §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 (mapa; hash no PROGRESSO) |
 | §1.1 P1 | Status de conta | A2.2 | |
 | §1.1 P1 | Papéis e permissões | A2.3 | |
 | §1.1 P1 | E-mail verificado | A2.6 | |
@@ -17,7 +17,7 @@
 | §1.1 P1 | Painel administrativo mínimo | A4.1–A4.5 | |
 | §1.1 P2 | LGPD, inventário, direitos, RIPD, retenção, transferência | A5.1, A5.2 (rascunhos); execução da F2 é do `northdb` | |
 | §1.1 P3 | Memória F1–F16, observabilidade, backups, escala | Fora: plano do `northdb` | — |
-| §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra (Gate F0 aprovado em 06/12, `aa2b1e9`; DEC-018 tirou a pergunta do Gate A0) | A0.1 (hash no PROGRESSO) |
+| §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra (Gate F0 aprovado em 06/12, `aa2b1e9`; DEC-018 tirou a pergunta do Gate A0) | A0.1 `3456038` |
 | §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | |
 | §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | |
@@ -30,7 +30,7 @@
 | §2.5 | Bloqueio antes do orquestrador; chave só no servidor | A1.2, A2.4 | |
 | §3 | `/api/chat` sem caminho anônimo | A1.2 | |
 | §3 | `/api/history` 401 | A1.3 | |
-| §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | |
+| §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | A0.2 (proposta: privada; hash no PROGRESSO) |
 | §3 | Fluxo 18+ no `/auth` | A3.7 | |
 | §3 | Separar `/` público da área da IA | A1.4 | |
 | §3.1 | Inverter o e2e do visitante | A1.6 | |
@@ -66,7 +66,7 @@
 | §8.2 | Testes de IA e isolamento | A1.1, A1.6, A2.4, A6.1 | |
 | §8.3 | Evidências de conclusão | A3.10, A6.1, A6.2, A6.3; Docker/worker/Gate F0 e backup: `northdb` | |
 | §9 | Fases F0–F17 | Fora: `northdb` (só a F1.1, se A2.0 = a) | — |
-| §10 | Ordem de execução (passos 0–5) | A0 → A1 → A2 → A3 → A4 → A5 → A6 (A2 antes de A3: ver PLANO, cabeçalho) | — |
+| §10 | Ordem de execução (passos 0–5) | A0 → A1 → A2 → A3 → A4 → A5 → A6 (A2 antes de A3: ver PLANO, cabeçalho); passo 0 = A0.1 | passo 0: A0.1 `3456038` |
 | §10 passos 6–8 | F1/F2, F3–F16, F17 e lançamento | Fora: `northdb` e humano | — |
 | §10.1 | Regras de coordenação | AGENTE §3 e regras 14, 19, 20; A2.8 | — |
 | §11 | Definição de pronto (13 itens) | A6.3 | |
