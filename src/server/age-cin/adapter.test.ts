@@ -125,7 +125,7 @@ describe("A3.6 adaptador cin_ocr_face", () => {
     const semOcr = setup({ ocr: async () => Promise.reject(new Error("x")) }).adapter;
     const err = console.error;
     console.error = () => {};
-    assert.equal((await semOcr.verify(ev())).reason, "ocr_failed");
+    assert.match((await semOcr.verify(ev())).reason, /^ocr_failed/);
     console.error = err;
   });
 

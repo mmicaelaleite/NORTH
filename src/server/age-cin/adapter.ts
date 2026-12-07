@@ -61,7 +61,19 @@ function stageFailed(stage: string, error: unknown): AdapterResult {
   const kind = [e?.name, e?.code].filter((x) => typeof x === "string").join("/") || "erro";
   console.error(`[north-age] cin_ocr_face: falha técnica na etapa ${stage} (${kind})`);
   // o código técnico (ex.: err_module_not_found) entra no motivo para diagnóstico, sem nada da evidência
-  const code = typeof e?.code === "string" ? e.code.toLowerCase().replace(/[^a-z0-9]+/g, "_") : "";
+  const raw =
+    typeof error === "string"
+      ? error
+      : typeof e?.code === "string"
+        ? e.code
+        : (error as { message?: unknown } | null)?.message;
+  const code =
+    typeof raw === "string"
+      ? raw
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "")
+      : "";
   return {
     outcome: "INCONCLUSIVE",
     reason: `${stage}_failed${code ? `_${code}` : ""}`.slice(0, 40),
