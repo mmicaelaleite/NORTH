@@ -12,6 +12,19 @@
 
 - (07/12, A2.3) **Quando quiser ter um administrador** (não é urgente; nenhuma tarefa da A2 depende disso): depois de criar a sua conta pelo app, rode no Windows, na pasta do projeto: `node scripts/admin/promover-admin.mjs --email SEU-EMAIL --papel admin` (só mostra) e depois o mesmo comando com `--sim` no fim (confirma). O script só aceita o banco local.
 
+- (07/12, **A3.6 — bloqueada, precisa do humano**) O método da DEC-022 (OCR da CIN + comparação de rosto, tudo local) precisa de peças que o projeto **não tem**. Já existem no `node_modules`: `onnxruntime-node` e `sharp` (servem para rodar os modelos de rosto e preparar as imagens). Faltam:
+  1. **Leitor de texto (OCR) em português** — pacote novo. Comando, no Windows, na pasta do projeto:
+     `npm.cmd install tesseract.js@5`
+     (depois me avise; eu faço o commit do `package.json`/`package-lock.json` junto com a A3.6.)
+  2. **Arquivos dos modelos** (não são pacotes; ~38 MB no total; ficam fora do git, em `data/models/`, que já é ignorado). No PowerShell, na pasta do projeto:
+     `New-Item -ItemType Directory -Force data\models | Out-Null`
+     `Invoke-WebRequest https://github.com/tesseract-ocr/tessdata_fast/raw/main/por.traineddata -OutFile data\models\por.traineddata`
+     `Invoke-WebRequest https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx -OutFile data\models\face_detection_yunet_2023mar.onnx`
+     `Invoke-WebRequest https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx -OutFile data\models\face_recognition_sface_2021dec.onnx`
+  3. **Docker:** a imagem do app só leva o `.output`; os modelos precisam entrar no container. Preciso da sua autorização para uma linha no `docker-compose.yml` (serviço `app`): `volumes: - ./data/models:/app/data/models:ro` (só leitura). Sem ela, o método funciona só nos testes fora do Docker.
+  4. **Medir limiar e taxas de erro** (exigido pela DEC-022): preciso de imagens de teste que **não sejam de pessoas reais sem consentimento**. Proposta: para o rosto, um conjunto público de pesquisa (ex.: LFW, só no local, fora do git); para a CIN, só documentos de exemplo/fictícios. Você decide se posso baixar o LFW (~170 MB) para `data/` e se tem CINs de exemplo.
+  Enquanto isso, sigo para A3.7–A3.11, que não dependem disso (usam o adaptador de teste). Sem o método real, **em produção nenhum cadastro é possível** (o adaptador de teste é recusado lá) — o que é o comportamento seguro.
+
 ## Decisões já tomadas antes do início (07/12/2026)
 
 DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticket), DEC-017 (`pending_email` vem do Better Auth), DEC-018 (Gate F0 antes; Word fora do git). A2.0 decidida em 07/12/2026: opção (a).
@@ -315,6 +328,7 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Arquivos compartilhados com o `northdb` alterados: `tests/helpers/users.mjs` (ajudante do ticket), `docs/hermes-banco/DECISOES.md` (DEC-025).
     Arquivos: `db/migrations/0013_a3_5_signup_ticket.sql`, `src/server/signup-ticket.ts`, `src/server/signup-ticket.test.ts`, `tests/acesso/cadastro-18.test.mjs`, `tests/db/a3-5-signup-ticket.test.mjs` (novos); `src/server/auth.ts`, `src/server/require-access.ts`, `tests/helpers/users.mjs`, `tests/db/a3-4-age-tickets.test.mjs`, `docs/hermes-banco/DECISOES.md`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `45e7547`; aceite pela API e ajuste de `tests/acesso/conta.test.mjs` no commit "A3.5: aceite pela API" (hash na A3.7).
 - [ ] **A3.6** Adaptador do método aprovado 👤
+  Status (07/12/2026): **bloqueada** — precisa de pacote novo (OCR), dos arquivos de modelo, de autorização para o volume no `docker-compose.yml` e de imagens de teste. Pedido com os comandos exatos em "Pedidos ao humano". Pulei para a A3.7 (o plano permite).
 - [ ] **A3.7** Telas dos estados
 - [ ] **A3.8** Revisão e contestação
 - [ ] **A3.9** Revogação
