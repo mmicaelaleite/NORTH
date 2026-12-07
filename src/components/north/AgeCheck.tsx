@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   AGE_STEP_TEXT,
+  CAN_REVIEW,
   CAN_START,
+  REVIEW_STORAGE_KEY,
   stepFromError,
+  stepFromReviewStatus,
   stepFromStatus,
   type AgeStep,
 } from "@/lib/age-step";
@@ -38,6 +41,49 @@ const SECONDARY =
 
 export function AgeCheck({ methods, step, onStep }: Props) {
   const [busy, setBusy] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+
+  // A3.8: quem pediu revisão volta depois e confere aqui (o identificador fica só neste navegador).
+  async function checkReview(id: string) {
+    setBusy(true);
+    try {
+      const r = await post("/api/age-verification/status", { challengeId: id });
+      if (!r.ok) {
+        window.localStorage.removeItem(REVIEW_STORAGE_KEY);
+        return onStep(stepFromError(r.status, r.json.code));
+      }
+      const next = stepFromReviewStatus(r.json.status, r.json.review);
+      if (next !== "pending") window.localStorage.removeItem(REVIEW_STORAGE_KEY);
+      setChallengeId(id);
+      onStep(next);
+    } catch {
+      onStep("unavailable");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(REVIEW_STORAGE_KEY);
+    if (saved) void checkReview(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function requestReview() {
+    if (!challengeId) return;
+    setBusy(true);
+    try {
+      const r = await post("/api/age-verification/review", { challengeId });
+      if (r.ok) {
+        window.localStorage.setItem(REVIEW_STORAGE_KEY, challengeId);
+        onStep("pending");
+      } else onStep(stepFromError(r.status, r.json.code));
+    } catch {
+      onStep("unavailable");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function run(method: string, evidence: unknown) {
     setBusy(true);
@@ -45,6 +91,7 @@ export function AgeCheck({ methods, step, onStep }: Props) {
     try {
       const c = await post("/api/age-verification/challenge", { method });
       if (!c.ok) return onStep(stepFromError(c.status, c.json.code));
+      setChallengeId(typeof c.json.challengeId === "string" ? c.json.challengeId : null);
       const r = await post("/api/age-verification/complete", {
         challengeId: c.json.challengeId,
         evidence,
@@ -74,6 +121,23 @@ export function AgeCheck({ methods, step, onStep }: Props) {
         <p className="text-center text-xs leading-relaxed text-muted-foreground">
           {AGE_STEP_TEXT.unavailable}
         </p>
+      )}
+
+      {CAN_REVIEW.has(step) && challengeId && (
+        <button type="button" disabled={busy} className={SECONDARY} onClick={requestReview}>
+          Pedir revisão por uma pessoa da equipe
+        </button>
+      )}
+
+      {step === "pending" && challengeId && (
+        <button
+          type="button"
+          disabled={busy}
+          className={SECONDARY}
+          onClick={() => checkReview(challengeId)}
+        >
+          Ver se já tem resposta
+        </button>
       )}
 
       {start && testMode && (

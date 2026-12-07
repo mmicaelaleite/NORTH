@@ -8,7 +8,8 @@ import { AgeVerificationError, type AgeVerificationService } from "@/server/age-
  *
  *   POST /api/age-verification/challenge  { method }                → 201 { challengeId, expiresAt, method }
  *   POST /api/age-verification/complete   { challengeId, evidence } → 200 { status }
- *   POST /api/age-verification/status     { challengeId }           → 200 { status, expiresAt }
+ *   POST /api/age-verification/status     { challengeId }           → 200 { status, expiresAt, review }
+ *   POST /api/age-verification/review     { challengeId }           → 200 { review: "pending" } (A3.8)
  *
  * `status` é POST (e não GET, como sugeria o plano) para o identificador — que funciona como
  * senha do desafio — não ir parar em endereço, histórico do navegador ou log de proxy.
@@ -42,7 +43,10 @@ export type AgeRoutesDeps = {
   rateHit: RateLimiter;
   getIp: (request: Request) => string | null;
   secret: string;
-  limits: Record<"challenge" | "complete" | "status", { windowSeconds: number; max: number }>;
+  limits: Record<
+    "challenge" | "complete" | "status" | "review",
+    { windowSeconds: number; max: number }
+  >;
   /** A3.4: chamado quando sai um ticket, para entregá-lo (cookie). */
   deliverTicket?: (response: Response, ticket: string) => Response;
   /** tamanho máximo do corpo (a evidência real, A3.6, inclui imagens) */
@@ -64,6 +68,7 @@ const ERRORS: Record<AgeVerificationError["code"], { status: number; message: st
   },
   CHALLENGE_NOT_PENDING: { status: 409, message: "Essa verificação já foi concluída." },
   CHALLENGE_EXPIRED: { status: 410, message: "Essa verificação expirou. Vamos começar de novo?" },
+  REVIEW_NOT_ALLOWED: { status: 409, message: "Essa verificação não precisa de revisão." },
   ADAPTER_FAILED: {
     status: 503,
     message: "Não consegui concluir a verificação agora. Tenta de novo?",
@@ -158,9 +163,23 @@ export function createAgeRoutes(deps: AgeRoutesDeps) {
         const res = reply({
           status: r.status,
           expiresAt: r.expiresAt.toISOString(),
+          review: r.review,
           ticketIssued: Boolean(r.ticket && deps.deliverTicket),
         });
         return r.ticket && deps.deliverTicket ? deps.deliverTicket(res, r.ticket) : res;
+      } catch (error) {
+        return failure(error);
+      }
+    },
+
+    /** A3.8: pedido de revisão, sem anexar documento. */
+    async review(request: Request): Promise<Response> {
+      const limited = await guard("review", request);
+      if (limited) return limited;
+      const b = await body(request);
+      if (!b) return invalid();
+      try {
+        return reply(await deps.service.requestReview(b.challengeId));
       } catch (error) {
         return failure(error);
       }

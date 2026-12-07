@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 
 import {
   AGE_STEP_TEXT,
+  CAN_REVIEW,
   CAN_START,
   stepFromError,
+  stepFromReviewStatus,
   stepFromSignUpError,
   stepFromStatus,
 } from "./age-step";
@@ -42,5 +44,16 @@ describe("A3.7 telas do 18+", () => {
       assert.ok(!proibidas.test(text), `${step}: ${text}`);
       assert.ok(text.length > 10);
     }
+  });
+});
+
+describe("A3.8 revisão na tela", () => {
+  it("só inconclusivo e não elegível oferecem revisão", () => {
+    assert.deepEqual([...CAN_REVIEW].sort(), ["inconclusive", "not_eligible"]);
+  });
+  it("revisão pendente mostra 'em andamento'; decidida mostra o resultado", () => {
+    assert.equal(stepFromReviewStatus("INCONCLUSIVE", "pending"), "pending");
+    assert.equal(stepFromReviewStatus("VERIFIED", "decided"), "verified");
+    assert.equal(stepFromReviewStatus("NOT_ELIGIBLE", "decided"), "not_eligible");
   });
 });

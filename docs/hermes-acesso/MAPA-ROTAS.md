@@ -64,6 +64,7 @@ A classe **conta** é um detalhamento meu: o plano fala em pública/privada/admi
 |---|---|---|---|
 | `POST /api/age-verification/challenge` | A3.3 | **pública** com limite de tentativas | Existe antes da conta. Não guarda documento (regra 8). Limite por IP (HMAC): 30 a cada 10 min. |
 | `POST /api/age-verification/complete` | A3.3 | **pública** com limite de tentativas | Avalia a evidência só em memória; entrega o ticket opaco de uso único (A3.4). Limite 30 a cada 10 min. |
+| `POST /api/age-verification/review` | A3.8 | **pública** com limite de tentativas | Pedido de revisão de INCONCLUSIVE/NOT_ELIGIBLE só com o identificador do próprio desafio; **sem anexo**. Limite 10 a cada 10 min. A decisão é do administrador (A4.3). |
 | `POST /api/age-verification/status` | A3.3 | **pública**, mas só do próprio processo | Só com o identificador do próprio desafio, no corpo (POST e não GET, para o identificador não ir para endereço nem log); nunca lista outros. Limite 120 a cada 10 min. |
 | `GET /api/account/me` | A2.9 (feita, ver API acima) | **conta** | Precisa responder mesmo sem 18+ ou com conta suspensa, para a tela mostrar o estado certo. Só dados da própria conta. |
 | `POST /api/account/deletion` | A5.4 | **conta** | Pedir exclusão não pode depender de estar com o 18+ em dia (direito do titular). |
@@ -146,6 +147,7 @@ Toda resposta de recusa é curta, sem dizer o motivo técnico (regra 11), e nunc
 | 23 | `GET /api/account/me` (A2.9) | 401 | 200 · própria, mostra o estado do 18+ | 200 · própria, mostra o estado (ou 401 se revogada) | 200 · própria | só a própria | 200 · própria | 200 · própria | não existe |
 | 24 | `POST /api/account/deletion` (A5.4) | 401 | 200 · marca `deletion_requested` + revoga sessões · nenhum `DELETE` | idem | idem | B não pede exclusão de A (o id vem só da sessão) | idem (própria) | idem (própria) | não existe |
 | 25 | `POST /api/age-verification/challenge` / `POST /api/age-verification/complete` (A3.3) | 200 com limite; nenhum documento guardado; adaptador de teste recusado em `NORTH_ENV=production` | — | — | — | — | — | — | 201/200 (A3.3) |
+| 26b | `POST /api/age-verification/review` (A3.8) | pedido aceito só para INCONCLUSIVE/NOT_ELIGIBLE; sem anexo | — | — | — | — | — | — | 200 só com o identificador (A3.8) |
 | 26 | `POST /api/age-verification/status` | só o próprio desafio | — | — | — | o desafio de A consultado por B → 404 | — | — | 200 só com o identificador (A3.3) |
 | 27 | `GET /api/admin/status` (A2.3) e `/api/admin/users/*` (A4.2) | 401 | 403 | 403 | 403 | 403 | **403** | 200; nunca devolve mensagem, memória ou conversa | `status`: V 401; `user`/`support` 403; admin 200 (MFA só na A4.1). `users/*`: não existe |
 | 28 | Ação administrativa crítica sem confirmação explícita no pedido | 401 | 403 | 403 | 403 | 403 | 403 | 400 (pede confirmação) e não executa nada | não existe |

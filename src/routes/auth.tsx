@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import { AgeCheck } from "@/components/north/AgeCheck";
 import { Logo } from "@/components/north/Logo";
-import { stepFromSignUpError, type AgeStep } from "@/lib/age-step";
+import { REVIEW_STORAGE_KEY, stepFromSignUpError, type AgeStep } from "@/lib/age-step";
 import { authClient } from "@/lib/auth-client";
 import { DISPLAY_NAME_MAX, normalizeDisplayName } from "@/lib/display-name";
 import {
@@ -110,6 +110,8 @@ function AuthPage() {
       if (params.get("error")) setMessage(friendlyAuthError({ code: params.get("error") ?? "" }));
       return;
     }
+    // A3.8: quem pediu revisão do 18+ volta direto para a tela da verificação.
+    if (window.localStorage.getItem(REVIEW_STORAGE_KEY)) setMode("criar");
     void authClient.getSession().then(({ data }) => {
       if (data?.session) void navigate({ to: "/" });
     });

@@ -53,7 +53,11 @@ export type ChallengeRecord = {
   expiresAt: Date;
   /** já foi emitido ticket para este desafio? */
   ticketIssued: boolean;
+  /** A3.8: pedido de revisão (sem documento) */
+  review?: ReviewState;
 };
+
+export type ReviewState = "none" | "pending" | "decided";
 
 export interface ChallengeStore {
   create(handleHash: string, method: string, ttlSeconds: number): Promise<Date>;
@@ -68,6 +72,8 @@ export interface ChallengeStore {
   ): Promise<"done" | "not_pending" | "expired" | "not_found">;
   /** Ticket de desafio aprovado depois (revisão, A3.8) e ainda sem ticket. */
   issueTicket(handleHash: string, ticketHash: string, ticketTtlSeconds: number): Promise<boolean>;
+  /** A3.8: pede revisão de um desafio INCONCLUSIVE ou NOT_ELIGIBLE (sem anexar nada). */
+  requestReview(handleHash: string): Promise<"requested" | "already" | "not_found" | "not_allowed">;
 }
 
 export type AgeServiceDeps = {
@@ -85,6 +91,7 @@ export type AgeVerificationErrorCode =
   | "CHALLENGE_NOT_FOUND"
   | "CHALLENGE_NOT_PENDING"
   | "CHALLENGE_EXPIRED"
+  | "REVIEW_NOT_ALLOWED"
   | "ADAPTER_FAILED";
 
 export class AgeVerificationError extends Error {
@@ -170,9 +177,18 @@ export function createAgeVerificationService(deps: AgeServiceDeps) {
       return ticket ? { status: result.outcome, ticket } : { status: result.outcome };
     },
 
+    /** A3.8: pedido de revisão (só para INCONCLUSIVE ou NOT_ELIGIBLE; nenhum anexo). */
+    async requestReview(challengeId: unknown): Promise<{ review: ReviewState }> {
+      const { hash } = await find(challengeId);
+      const r = await deps.store.requestReview(hash);
+      if (r === "not_found") throw new AgeVerificationError("CHALLENGE_NOT_FOUND");
+      if (r === "not_allowed") throw new AgeVerificationError("REVIEW_NOT_ALLOWED");
+      return { review: "pending" };
+    },
+
     async status(
       challengeId: unknown,
-    ): Promise<{ status: ChallengeStatus; expiresAt: Date; ticket?: string }> {
+    ): Promise<{ status: ChallengeStatus; expiresAt: Date; review: ReviewState; ticket?: string }> {
       const { hash, record } = await find(challengeId);
       const status: ChallengeStatus =
         record.status === "PENDING" && record.expiresAt.getTime() <= Date.now()
@@ -182,10 +198,10 @@ export function createAgeVerificationService(deps: AgeServiceDeps) {
         // aprovado na revisão (A3.8): o ticket sai uma única vez, para quem tem o identificador
         const ticket = random();
         if (await deps.store.issueTicket(hash, tokenHash(ticket), deps.ticketTtlSeconds)) {
-          return { status, expiresAt: record.expiresAt, ticket };
+          return { status, expiresAt: record.expiresAt, review: record.review ?? "none", ticket };
         }
       }
-      return { status, expiresAt: record.expiresAt };
+      return { status, expiresAt: record.expiresAt, review: record.review ?? "none" };
     },
   };
 }

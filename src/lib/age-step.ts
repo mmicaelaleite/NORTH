@@ -62,6 +62,18 @@ export function stepFromSignUpError(code: unknown): AgeStep | null {
   return null;
 }
 
+/** A3.8: passos em que dá para pedir que uma pessoa da equipe revise (sem anexar nada). */
+export const CAN_REVIEW: ReadonlySet<AgeStep> = new Set<AgeStep>(["inconclusive", "not_eligible"]);
+
+/** A3.8: onde a tela guarda o identificador do desafio com revisão pedida (só no navegador). */
+export const REVIEW_STORAGE_KEY = "north_age_review";
+
+/** Resposta do status de um desafio com revisão pedida → passo da tela. */
+export function stepFromReviewStatus(status: unknown, review: unknown): AgeStep {
+  if (review === "pending") return "pending";
+  return stepFromStatus(status);
+}
+
 /** Passos em que dá para começar (de novo) a verificação. */
 export const CAN_START: ReadonlySet<AgeStep> = new Set<AgeStep>([
   "start",

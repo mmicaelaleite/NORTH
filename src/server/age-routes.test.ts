@@ -27,6 +27,14 @@ function memoryStore(): ChallengeStore {
       Object.assign(r, { status: outcome, ticketIssued: !!ticketHash });
       return "done";
     },
+    async requestReview(h) {
+      const r = rows.get(h);
+      if (!r) return "not_found";
+      if (r.status !== "INCONCLUSIVE" && r.status !== "NOT_ELIGIBLE") return "not_allowed";
+      if (r.review === "pending") return "already";
+      r.review = "pending";
+      return "requested";
+    },
     async issueTicket() {
       return false;
     },
@@ -54,6 +62,7 @@ function setup(extra: Partial<AgeRoutesDeps> = {}) {
       challenge: { windowSeconds: 600, max: 3 },
       complete: { windowSeconds: 600, max: 30 },
       status: { windowSeconds: 600, max: 30 },
+      review: { windowSeconds: 600, max: 30 },
     },
     maxBodyBytes: 2048,
     ...extra,
@@ -165,6 +174,36 @@ describe("A3.4 entrega do ticket", () => {
       post({ challengeId: await open(), evidence: { testOutcome: "NOT_ELIGIBLE" } }),
     );
     assert.equal(no.headers.get("set-cookie"), null);
+    restore();
+  });
+});
+
+describe("A3.8 pedido de revisão", () => {
+  it("só para inconclusivo ou não elegível; sem anexo; aparece no status", async () => {
+    const { routes, restore } = setup();
+    const from = "203.0.113.80";
+    const open = async (outcome: string) => {
+      const c = (await (await routes.challenge(post({ method: "test" }, from))).json()) as {
+        challengeId: string;
+      };
+      await routes.complete(
+        post({ challengeId: c.challengeId, evidence: { testOutcome: outcome } }, from),
+      );
+      return c.challengeId;
+    };
+    const inc = await open("INCONCLUSIVE");
+    const r = await routes.review(post({ challengeId: inc }, from));
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), { review: "pending" });
+    const st = (await (await routes.status(post({ challengeId: inc }, from))).json()) as {
+      review: string;
+    };
+    assert.equal(st.review, "pending");
+    const ok = await open("VERIFIED");
+    const recusa = await routes.review(post({ challengeId: ok }, from));
+    assert.equal(recusa.status, 409);
+    assert.equal(((await recusa.json()) as { code: string }).code, "REVIEW_NOT_ALLOWED");
+    assert.equal((await routes.review(post({ challengeId: "y".repeat(43) }, from))).status, 404);
     restore();
   });
 });

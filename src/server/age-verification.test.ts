@@ -37,6 +37,7 @@ function memoryStore() {
             method: r.method,
             expiresAt: r.expiresAt,
             ticketIssued: r.ticketIssued,
+            review: r.review,
           }
         : null;
     },
@@ -47,6 +48,14 @@ function memoryStore() {
       if (r.expiresAt.getTime() <= Date.now()) return "expired";
       Object.assign(r, { status: outcome, reason, ticketHash, ticketIssued: !!ticketHash });
       return "done";
+    },
+    async requestReview(h) {
+      const r = rows.get(h);
+      if (!r) return "not_found";
+      if (r.status !== "INCONCLUSIVE" && r.status !== "NOT_ELIGIBLE") return "not_allowed";
+      if (r.review === "pending") return "already";
+      r.review = "pending";
+      return "requested";
     },
     async issueTicket(hash, ticketHash) {
       const r = rows.get(hash);
@@ -204,5 +213,23 @@ describe("A3.1 adaptador de teste recusado em produção", () => {
 
   it("fora de produção ele aparece", () => {
     assert.deepEqual(setup(false).service.methods(), ["test"]);
+  });
+});
+
+describe("A3.8 revisão no serviço", () => {
+  it("pede revisão de inconclusivo e não elegível; recusa para os outros", async () => {
+    const { service } = setup();
+    for (const outcome of ["INCONCLUSIVE", "NOT_ELIGIBLE"] as const) {
+      const c = await service.start("test");
+      await service.complete(c.challengeId, { testOutcome: outcome });
+      assert.deepEqual(await service.requestReview(c.challengeId), { review: "pending" });
+      assert.equal((await service.status(c.challengeId)).review, "pending");
+    }
+    const v = await service.start("test");
+    await service.complete(v.challengeId, { testOutcome: "VERIFIED" });
+    await assert.rejects(
+      service.requestReview(v.challengeId),
+      (e: unknown) => e instanceof AgeVerificationError && e.code === "REVIEW_NOT_ALLOWED",
+    );
   });
 });

@@ -36,6 +36,7 @@ export const ageRoutes = createAgeRoutes({
     challenge: { windowSeconds: 600, max: readLimit(process.env.AGE_RATE_CHALLENGE, 30) },
     complete: { windowSeconds: 600, max: readLimit(process.env.AGE_RATE_COMPLETE, 30) },
     status: { windowSeconds: 600, max: readLimit(process.env.AGE_RATE_STATUS, 120) },
+    review: { windowSeconds: 600, max: readLimit(process.env.AGE_RATE_REVIEW, 10) },
   },
   maxBodyBytes: 10 * 1024 * 1024,
   deliverTicket: withTicketCookie(TICKET_TTL_SECONDS, isProduction()),

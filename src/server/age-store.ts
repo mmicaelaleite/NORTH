@@ -19,6 +19,7 @@ export const pgChallengeStore: ChallengeStore = {
       method: string;
       expires_at: Date;
       ticket_issued: boolean;
+      review: "none" | "pending" | "decided";
     }>("select * from north_age_challenge_get($1)", [handleHash]);
     const r = rows[0];
     return r
@@ -27,6 +28,7 @@ export const pgChallengeStore: ChallengeStore = {
           method: r.method,
           expiresAt: r.expires_at,
           ticketIssued: r.ticket_issued,
+          review: r.review,
         }
       : null;
   },
@@ -43,5 +45,11 @@ export const pgChallengeStore: ChallengeStore = {
       [handleHash, ticketHash, ticketTtlSeconds],
     );
     return rows[0].ok;
+  },
+  async requestReview(handleHash) {
+    const { rows } = await getPool().query<{
+      r: "requested" | "already" | "not_found" | "not_allowed";
+    }>("select north_age_review_request($1) as r", [handleHash]);
+    return rows[0].r;
   },
 };
