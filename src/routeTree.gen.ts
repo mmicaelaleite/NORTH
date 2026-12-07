@@ -19,6 +19,9 @@ import { Route as ApiVoiceConfigRouteImport } from './routes/api/voice-config'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAdminStatusRouteImport } from './routes/api/admin/status'
 import { Route as ApiAccountMeRouteImport } from './routes/api/account/me'
+import { Route as ApiAgeVerificationStatusRouteImport } from './routes/api/age-verification/status'
+import { Route as ApiAgeVerificationCompleteRouteImport } from './routes/api/age-verification/complete'
+import { Route as ApiAgeVerificationChallengeRouteImport } from './routes/api/age-verification/challenge'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +73,21 @@ const ApiAccountMeRoute = ApiAccountMeRouteImport.update({
   path: '/api/account/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgeVerificationChallengeRoute = ApiAgeVerificationChallengeRouteImport.update({
+  id: '/api/age-verification/challenge',
+  path: '/api/age-verification/challenge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgeVerificationCompleteRoute = ApiAgeVerificationCompleteRouteImport.update({
+  id: '/api/age-verification/complete',
+  path: '/api/age-verification/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgeVerificationStatusRoute = ApiAgeVerificationStatusRouteImport.update({
+  id: '/api/age-verification/status',
+  path: '/api/age-verification/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -82,6 +100,9 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
   '/api/account/me': typeof ApiAccountMeRoute
+  '/api/age-verification/status': typeof ApiAgeVerificationStatusRoute
+  '/api/age-verification/complete': typeof ApiAgeVerificationCompleteRoute
+  '/api/age-verification/challenge': typeof ApiAgeVerificationChallengeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -94,6 +115,9 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
   '/api/account/me': typeof ApiAccountMeRoute
+  '/api/age-verification/status': typeof ApiAgeVerificationStatusRoute
+  '/api/age-verification/complete': typeof ApiAgeVerificationCompleteRoute
+  '/api/age-verification/challenge': typeof ApiAgeVerificationChallengeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,6 +131,9 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
   '/api/account/me': typeof ApiAccountMeRoute
+  '/api/age-verification/status': typeof ApiAgeVerificationStatusRoute
+  '/api/age-verification/complete': typeof ApiAgeVerificationCompleteRoute
+  '/api/age-verification/challenge': typeof ApiAgeVerificationChallengeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,6 +148,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/admin/status'
     | '/api/account/me'
+    | '/api/age-verification/challenge'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -145,6 +173,7 @@ export interface FileRouteTypes {
     | '/api/admin/status'
     | '/api/account/me'
     | '/api/account/me'
+    | '/api/age-verification/challenge'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -158,6 +187,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAdminStatusRoute: typeof ApiAdminStatusRoute
   ApiAccountMeRoute: typeof ApiAccountMeRoute
+  ApiAgeVerificationChallengeRoute: typeof ApiAgeVerificationChallengeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -232,6 +262,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAccountMeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/age-verification/challenge': {
+      id: '/api/age-verification/challenge'
+      path: '/api/age-verification/challenge'
+      fullPath: '/api/age-verification/challenge'
+      preLoaderRoute: typeof ApiAgeVerificationChallengeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/age-verification/complete': {
+      id: '/api/age-verification/complete'
+      path: '/api/age-verification/complete'
+      fullPath: '/api/age-verification/complete'
+      preLoaderRoute: typeof ApiAgeVerificationCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/age-verification/status': {
+      id: '/api/age-verification/status'
+      path: '/api/age-verification/status'
+      fullPath: '/api/age-verification/status'
+      preLoaderRoute: typeof ApiAgeVerificationStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -246,6 +297,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAdminStatusRoute: ApiAdminStatusRoute,
   ApiAccountMeRoute: ApiAccountMeRoute,
+  ApiAgeVerificationChallengeRoute: ApiAgeVerificationChallengeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

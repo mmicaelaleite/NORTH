@@ -39,15 +39,15 @@
 | §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | A1.2 `f68f429`: campo `history` removido do servidor e do cliente |
 | §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
 | §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | DEC-022 (método); itens 1–6 da DEC-020 ainda abertos para o jurídico |
-| §4.2 | 7 estados | A2.2, A3.1 | A2.2 `144c22d` (estados e transições) |
+| §4.2 | 7 estados | A2.2, A3.1 | A2.2 `144c22d` (estados e transições); A3.1 `fd8731c` (serviço) |
 | §4.3 | `AgeVerificationService` separado | A3.1 | A3.1 `fd8731c` |
-| §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | A3.2 (hash no PROGRESSO) |
+| §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | A3.2 `7204a5d` |
 | §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | |
 | §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | |
 | §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | |
 | §4.3 | Não guardar documentos em lugar nenhum | AGENTE regra 8, A3.10 | |
 | §4.3 | Revisão/contestação | A3.8, A4.3 | |
-| §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | |
+| §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | A3.2 `7204a5d` (24 h, configurável) |
 | §4.4 | Motor próprio não cria fonte oficial | A3.0 | registrado na DEC-020 (M3 não viável sem especificação oficial) |
 | §5.1 | Nome, status, autorização 18+, último acesso, papel, plano | A2.1, A2.2, A2.3; último acesso e plano: propostas em `DECISOES.md` na A2.2 | |
 | §5.2 | Listar, ativar/suspender/bloquear/encerrar, revogar sessões | A2.11 (escada de suspensão, DEC-024), A2.12, A4.2 | A2.11 `1b077d5`; A2.12 `bcc8b86` |
@@ -59,7 +59,7 @@
 | §6.2 | `north_profiles` | A2.0 (F1.1) | F1.1 feita pelo `northacesso`, `d8c7e3c` |
 | §6.2 | `north_messages` e `north_memories` (F1.4, F5.12) | Fora: `northdb` | — |
 | §6.2 | Permissões, 18+ mínimo, auditoria | A2.3, A2.2/A3.2, A4.4 | |
-| §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | A2.4 `56646aa` (IA); A2.9 `a6e8765` (`GET /api/account/me`) |
+| §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | A2.4 `56646aa` (IA); A2.9 `a6e8765` (`GET /api/account/me`); A3.3 (endpoints 18+, hash no PROGRESSO) |
 | §7 | Inventário, bases legais, transparência, consentimentos, direitos, sensíveis, minimização, retenção, logs, incidentes, RIPD, transferência | A5.1, A5.2, A5.3, A5.4; consentimentos e exportação/correção: F2 do `northdb` | |
 | §7.1 | Referências legais e pontos jurídicos | A5.2 (`PERGUNTAS-JURIDICAS.md`) | |
 | §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.10–A2.13, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz) |

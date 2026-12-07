@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { createAgeRoutes, type AgeRoutesDeps } from "./age-routes";
+import {
+  createAgeVerificationService,
+  createTestAdapter,
+  type ChallengeRecord,
+  type ChallengeStore,
+} from "./age-verification";
+
+function memoryStore(): ChallengeStore {
+  const rows = new Map<string, ChallengeRecord>();
+  return {
+    async create(h, method, ttl) {
+      const expiresAt = new Date(Date.now() + ttl * 1000);
+      rows.set(h, { status: "PENDING", method, expiresAt, ticketIssued: false });
+      return expiresAt;
+    },
+    async get(h) {
+      return rows.get(h) ?? null;
+    },
+    async complete(h, outcome, _reason, ticketHash) {
+      const r = rows.get(h);
+      if (!r) return "not_found";
+      if (r.status !== "PENDING") return "not_pending";
+      Object.assign(r, { status: outcome, ticketIssued: !!ticketHash });
+      return "done";
+    },
+    async issueTicket() {
+      return false;
+    },
+  };
+}
+
+function setup(extra: Partial<AgeRoutesDeps> = {}) {
+  const hits = new Map<string, number>();
+  const logs: string[] = [];
+  const service = createAgeVerificationService({
+    adapters: [createTestAdapter(() => false)],
+    store: memoryStore(),
+    challengeTtlSeconds: 900,
+    ticketTtlSeconds: 600,
+  });
+  const routes = createAgeRoutes({
+    service,
+    rateHit: async (key, _w, max) => {
+      hits.set(key, (hits.get(key) ?? 0) + 1);
+      return (hits.get(key) ?? 0) <= max;
+    },
+    getIp: (r) => r.headers.get("x-forwarded-for"),
+    secret: "segredo-de-teste",
+    limits: {
+      challenge: { windowSeconds: 600, max: 3 },
+      complete: { windowSeconds: 600, max: 30 },
+      status: { windowSeconds: 600, max: 30 },
+    },
+    maxBodyBytes: 2048,
+    ...extra,
+  });
+  const origError = console.error;
+  console.error = (...a: unknown[]) => logs.push(a.join(" "));
+  return { routes, hits, logs, restore: () => (console.error = origError) };
+}
+const post = (body: unknown, ip = "203.0.113.1") =>
+  new Request("http://north.test/api/age-verification/x", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": ip },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
+describe("A3.3 rotas da verificação 18+", () => {
+  it("abre desafio, conclui e consulta; a evidência nunca volta na resposta", async () => {
+    const { routes, restore } = setup();
+    const c = await routes.challenge(post({ method: "test" }));
+    assert.equal(c.status, 201);
+    const { challengeId, method } = (await c.json()) as { challengeId: string; method: string };
+    assert.equal(method, "test");
+    const done = await routes.complete(
+      post({ challengeId, evidence: { testOutcome: "VERIFIED", sentinela: "SENTINELA-123" } }),
+    );
+    assert.equal(done.status, 200);
+    const text = await done.text();
+    assert.ok(!text.includes("SENTINELA-123"));
+    assert.equal((JSON.parse(text) as { status: string }).status, "VERIFIED");
+    const st = await routes.status(post({ challengeId }));
+    assert.equal(((await st.json()) as { status: string }).status, "VERIFIED");
+    restore();
+  });
+
+  it("respostas de erro com código e mensagem curta", async () => {
+    const { routes, restore } = setup();
+    const indisponivel = await routes.challenge(post({ method: "cin_ocr_face" }));
+    assert.equal(indisponivel.status, 400);
+    assert.equal(((await indisponivel.json()) as { code: string }).code, "METHOD_UNAVAILABLE");
+    const nao = await routes.status(post({ challengeId: "x".repeat(43) }));
+    assert.equal(nao.status, 404);
+    const c = (await (await routes.challenge(post({ method: "test" }))).json()) as {
+      challengeId: string;
+    };
+    await routes.complete(
+      post({ challengeId: c.challengeId, evidence: { testOutcome: "INCONCLUSIVE" } }),
+    );
+    const repetido = await routes.complete(post({ challengeId: c.challengeId, evidence: {} }));
+    assert.equal(repetido.status, 409);
+    assert.equal((await routes.challenge(post("não é json", "203.0.113.9"))).status, 400);
+    assert.equal((await routes.challenge(post([1, 2], "203.0.113.9"))).status, 400);
+    restore();
+  });
+
+  it("corpo grande demais é recusado sem ler a evidência", async () => {
+    const { routes, restore } = setup();
+    const res = await routes.complete(post({ challengeId: "x", evidence: "a".repeat(5000) }));
+    assert.equal(res.status, 400);
+    restore();
+  });
+
+  it("limite de tentativas por IP (chave só como HMAC)", async () => {
+    const { routes, hits, restore } = setup();
+    for (let i = 0; i < 3; i++)
+      assert.equal((await routes.challenge(post({ method: "test" }))).status, 201);
+    const bloqueado = await routes.challenge(post({ method: "test" }));
+    assert.equal(bloqueado.status, 429);
+    assert.equal(
+      (await routes.challenge(post({ method: "test" }, "203.0.113.2"))).status,
+      201,
+      "outro IP",
+    );
+    for (const k of hits.keys()) {
+      assert.match(k, /^[0-9a-f]{64}$/);
+      assert.ok(!k.includes("203.0.113"));
+    }
+    restore();
+  });
+});
