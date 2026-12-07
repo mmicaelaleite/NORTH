@@ -132,6 +132,9 @@ services:
       NORTH_ENV: local
     ports:
       - "127.0.0.1:8080:8080"
+    # A3.6 / DEC-022: modelos de OCR e de rosto (fora do git), só leitura. Autorizado pelo humano em 07/12/2026.
+    volumes:
+      - ./data/models:/app/data/models:ro
     healthcheck:
       test:
         - CMD
