@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { ChatDeps, SessionUser } from "./chat-handler";
+import { createAccessGuard, type AccountState, type SessionAccount } from "./access";
+import type { ChatDeps } from "./chat-handler";
 import { createChatHandler } from "./chat-handler";
 import { createHistoryHandler } from "./history-handler";
 
@@ -10,23 +11,40 @@ import { createHistoryHandler } from "./history-handler";
  * Os handlers recebem dependências falsas: nenhum banco, login ou provedor de IA de verdade é usado.
  */
 
-const USER: SessionUser = {
+const USER: SessionAccount = {
   id: "11111111-1111-4111-8111-111111111111",
   email: "pessoa-a@teste.local",
   name: "pessoa-a",
+  emailVerified: true,
+};
+const ACTIVE: AccountState = {
+  displayName: "Ana",
+  accountStatus: "active",
+  ageStatus: "NOT_STARTED",
+  role: "user",
 };
 
 type Query = { sql: string; params: unknown[] | undefined; userId: string };
 
-function fakes(user: SessionUser | null, rows: Record<string, unknown[]> = {}) {
+function fakes(
+  user: SessionAccount | null,
+  rows: Record<string, unknown[]> = {},
+  account: AccountState | null = ACTIVE,
+  guardOptions: { emailRequired?: boolean; requireAge?: boolean } = {},
+) {
   const ai: { task: string; messages: unknown[] }[] = [];
   const queries: Query[] = [];
   const sessionLookups: Request[] = [];
   const deps: ChatDeps = {
-    getUser: async (request) => {
-      sessionLookups.push(request);
-      return user;
-    },
+    access: createAccessGuard({
+      getUser: async (request) => {
+        sessionLookups.push(request);
+        return user;
+      },
+      loadAccount: async () => account,
+      emailVerificationRequired: () => guardOptions.emailRequired ?? false,
+      requireAgeVerified: guardOptions.requireAge ?? false,
+    }),
     generate: (async (input: { task: string; messages: unknown[] }) => {
       ai.push({ task: input.task, messages: input.messages });
       return {
@@ -140,9 +158,72 @@ describe("A1.1 /api/history", () => {
     });
     const res = await createHistoryHandler(f.deps)(historyRequest());
     assert.equal(res.status, 200);
-    const body = (await res.json()) as { account: string; messages: unknown[] };
+    const body = (await res.json()) as { account: string; name: string; messages: unknown[] };
     assert.equal(body.account, USER.email);
+    assert.equal(body.name, "Ana");
     assert.equal(body.messages.length, 1);
     assert.ok(f.queries.every((q) => q.userId === USER.id));
+  });
+});
+
+describe("A2.4 guarda central em /api/chat e /api/history (matriz A0.3, colunas SUS/S18)", () => {
+  const negados: [string, SessionAccount, AccountState | null, { emailRequired?: boolean }][] = [
+    ["sem perfil", USER, null, {}],
+    ["conta locked", USER, { ...ACTIVE, accountStatus: "locked" }, {}],
+    ["conta suspended", USER, { ...ACTIVE, accountStatus: "suspended" }, {}],
+    ["conta deletion_requested", USER, { ...ACTIVE, accountStatus: "deletion_requested" }, {}],
+    [
+      "e-mail não confirmado quando exigido",
+      { ...USER, emailVerified: false },
+      ACTIVE,
+      { emailRequired: true },
+    ],
+  ];
+  for (const [label, user, account, opts] of negados) {
+    it(`${label}: 403 no chat (texto e voz) e no histórico, sem IA e sem banco`, async () => {
+      for (const body of [{ message: "oi" }, { message: "oi", voice: true }]) {
+        const f = fakes(user, {}, account, opts);
+        const res = await createChatHandler(f.deps)(chatRequest(body));
+        assert.equal(res.status, 403, label);
+        assert.equal(f.ai.length, 0, `${label}: generateWithAI foi chamado`);
+        assert.equal(f.queries.length, 0, `${label}: o banco foi consultado`);
+      }
+      const f = fakes(user, {}, account, opts);
+      const res = await createHistoryHandler(f.deps)(new Request("http://north.test/api/history"));
+      assert.equal(res.status, 403);
+      assert.equal(f.queries.length, 0);
+    });
+  }
+
+  it("DEC-019: até a A3.5, conta ativa sem 18+ conversa (o 18+ ainda não é exigido)", async () => {
+    for (const ageStatus of ["NOT_STARTED", "PENDING", "INCONCLUSIVE", "EXPIRED"] as const) {
+      const f = fakes(USER, {}, { ...ACTIVE, ageStatus });
+      const res = await createChatHandler(f.deps)(chatRequest({ message: "oi" }));
+      assert.equal(res.status, 200, ageStatus);
+    }
+  });
+
+  it("quando o 18+ for exigido (A3.5), só VERIFIED chega à IA", async () => {
+    const negado = fakes(USER, {}, { ...ACTIVE, ageStatus: "NOT_STARTED" }, { requireAge: true });
+    assert.equal(
+      (await createChatHandler(negado.deps)(chatRequest({ message: "oi" }))).status,
+      403,
+    );
+    assert.equal(negado.ai.length, 0);
+    const liberado = fakes(USER, {}, { ...ACTIVE, ageStatus: "VERIFIED" }, { requireAge: true });
+    assert.equal(
+      (await createChatHandler(liberado.deps)(chatRequest({ message: "oi" }))).status,
+      200,
+    );
+    assert.ok(liberado.ai.length > 0);
+  });
+
+  it("papéis support e admin conversam como usuário (só a própria conta)", async () => {
+    for (const role of ["support", "admin"] as const) {
+      const f = fakes(USER, {}, { ...ACTIVE, role });
+      const res = await createChatHandler(f.deps)(chatRequest({ message: "oi" }));
+      assert.equal(res.status, 200);
+      assert.ok(f.queries.every((q) => q.userId === USER.id));
+    }
   });
 });

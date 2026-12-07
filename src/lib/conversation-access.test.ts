@@ -12,8 +12,12 @@ describe("A1.3 acesso à conversa a partir de /api/history", () => {
     assert.equal(accessFromHistoryStatus(401), "closed");
   });
 
+  it("403 (conta não liberada) bloqueia a conversa", () => {
+    assert.equal(accessFromHistoryStatus(403), "blocked");
+  });
+
   it("qualquer outra resposta também fecha (falha segura)", () => {
-    for (const status of [0, 204, 302, 403, 404, 500, 503]) {
+    for (const status of [0, 204, 302, 404, 500, 503]) {
       assert.equal(accessFromHistoryStatus(status), "closed", `status ${status}`);
     }
   });

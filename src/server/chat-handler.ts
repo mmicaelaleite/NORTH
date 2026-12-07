@@ -5,18 +5,16 @@ import { isProviderError, publicProviderErrorMessage } from "@/lib/ai/errors";
 import type { AiMessage, ProviderName } from "@/lib/ai/types";
 import { MEMORY_SYSTEM_PROMPT, NORTH_SYSTEM_PROMPT } from "@/lib/north-persona.server";
 import { NORTH_VOICE_REPLY_CONTEXT } from "@/lib/north-voice-persona.server";
-import { signInRequired } from "@/server/access";
+import type { AccessResult } from "@/server/access";
 import type { withUser } from "@/server/db";
 
 /**
  * Lógica do POST /api/chat, separada da rota para poder ser testada sem banco, sem login e sem IA
  * de verdade (A1.1). A rota `src/routes/api/chat.ts` só liga as dependências reais.
  */
-export type SessionUser = { id: string; email: string; name: string };
-
 export type ChatDeps = {
-  /** Usuário da sessão validada no servidor (cookie), ou null. Nunca vem do corpo. */
-  getUser: (request: Request) => Promise<SessionUser | null>;
+  /** Guarda central (A2.4): sessão validada no servidor + conta liberada. Nunca vem do corpo. */
+  access: (request: Request) => Promise<AccessResult>;
   generate: typeof generateWithAI;
   withUser: typeof withUser;
 };
@@ -163,11 +161,12 @@ async function persistExchange(deps: ChatDeps, userId: string, message: string, 
 
 export function createChatHandler(deps: ChatDeps) {
   return async function handleChat(request: Request): Promise<Response> {
-    // A1.2: a sessão é a primeira coisa. Sem ela, nada de corpo, banco ou IA.
+    // A1.2/A2.4: a guarda central é a primeira coisa (sessão → perfil → conta ativa → e-mail;
+    // 18+ a partir da A3.5). Sem passar, nada de corpo, banco ou IA.
     // A identidade vem SEMPRE da sessão validada no servidor (cookie), nunca do corpo.
-    // (A checagem de conta ativa e papel entra na A2.4, pela guarda central; o 18+, na A3.5.)
-    const user = await deps.getUser(request);
-    if (!user) return signInRequired();
+    const access = await deps.access(request);
+    if (!access.ok) return access.response;
+    const user = access.user;
 
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {

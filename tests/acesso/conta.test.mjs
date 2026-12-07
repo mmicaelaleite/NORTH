@@ -124,3 +124,42 @@ test("A2.3 rota administrativa por chamada direta: visitante 401, user e support
   assert.equal(suspenso.status, 401);
   await suspenso.text();
 });
+
+test("A2.4 guarda central pelo endpoint: conta não ativa com sessão ainda aberta → 403 em chat, histórico e voz, nada gravado", async () => {
+  const u = await signUp("guarda", "Guarda Teste");
+  // logada e ativa: histórico e voz liberados
+  const ok = await u.b.request("/api/history");
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).name, "Guarda Teste");
+  const total = async () =>
+    (await admin.query("select count(*)::int n from north_messages where user_id = $1", [u.id]))
+      .rows[0].n;
+  for (const status of ["locked", "suspended", "deletion_requested"]) {
+    // muda direto no banco, SEM encerrar a sessão, para provar a segunda barreira (a guarda);
+    // pelo caminho normal (north_account_set_status) a sessão já cairia (A2.5).
+    await admin.query("update north_account_state set account_status = $2 where user_id = $1", [
+      u.id,
+      status,
+    ]);
+    for (const [path, opts] of [
+      ["/api/chat", { method: "POST", body: { message: "Oi" } }],
+      ["/api/chat", { method: "POST", body: { message: "Oi", voice: true } }],
+      ["/api/history", {}],
+      ["/api/voice-config", {}],
+    ]) {
+      const r = await u.b.request(path, opts);
+      assert.equal(r.status, 403, `${status} ${path}`);
+      const body = await r.json();
+      assert.deepEqual(Object.keys(body), ["error"]);
+    }
+    assert.equal(await total(), 0, `${status}: nada pode ser gravado`);
+  }
+  // sem estado/perfil (falha do trigger simulada): 403, não 500
+  await admin.query("update north_account_state set account_status = 'active' where user_id = $1", [
+    u.id,
+  ]);
+  await admin.query("delete from north_account_state where user_id = $1", [u.id]);
+  const semEstado = await u.b.request("/api/history");
+  assert.equal(semEstado.status, 403);
+  await semEstado.text();
+});

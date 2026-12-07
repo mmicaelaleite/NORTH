@@ -9,9 +9,9 @@
 | §1.1 P0 | Método 18+ definido | A3.0 | opções entregues: DEC-020 (aguarda decisão) |
 | §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | |
 | §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | A1.1 `703706f`; A1.2 `f68f429` |
-| §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 `d02b3f8` (mapa) |
+| §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | A0.2 `d02b3f8` (mapa); A2.4 (hash no PROGRESSO) |
 | §1.1 P1 | Status de conta | A2.2 | A2.2 `144c22d` |
-| §1.1 P1 | Papéis e permissões | A2.3 | A2.3 (hash no PROGRESSO) |
+| §1.1 P1 | Papéis e permissões | A2.3 | A2.3 `d522391` |
 | §1.1 P1 | E-mail verificado | A2.6 | |
 | §1.1 P1 | Política de sessão | A2.5 | |
 | §1.1 P1 | Painel administrativo mínimo | A4.1–A4.5 | |
@@ -27,7 +27,7 @@
 | §2.2 nota | Não criar segundo hash de senha | AGENTE regra 10 | — |
 | §2.3 | Não criar `users`/`user_sessions`/`password_resets` | AGENTE regra 10 | — |
 | §2.4 | `north_uid()` nas novas políticas; `north_memories` até a F5.12 | AGENTE regra 6 | — |
-| §2.5 | Bloqueio antes do orquestrador; chave só no servidor | A1.2, A2.4 | |
+| §2.5 | Bloqueio antes do orquestrador; chave só no servidor | A1.2, A2.4 | A1.2 `f68f429`; A2.4 (hash no PROGRESSO) |
 | §3 | `/api/chat` sem caminho anônimo | A1.2 | A1.2 `f68f429` |
 | §3 | `/api/history` 401 | A1.3 | A1.3 `f33352e` |
 | §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | A0.2 `d02b3f8`; Gate A0: exige sessão (DEC-019); A1.5 `44b74b9` |

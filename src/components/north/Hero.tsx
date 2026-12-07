@@ -11,14 +11,10 @@ const suggestions = [
   { icon: Sparkle, label: "Organizar a cabeça" },
 ];
 
-const STATUS = [
-  "North está refletindo…",
-  "Organizando seus pensamentos…",
-  "Buscando clareza…",
-];
+const STATUS = ["North está refletindo…", "Organizando seus pensamentos…", "Buscando clareza…"];
 
 export function Hero() {
-  const { value, setValue, messages, thinking, engaged, access, send } = useConversation();
+  const { value, setValue, messages, thinking, engaged, access, send, signOut } = useConversation();
   const inputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [statusIndex, setStatusIndex] = useState(0);
@@ -151,6 +147,21 @@ export function Hero() {
             >
               Entrar
             </Link>
+          </div>
+        )}
+
+        {access === "blocked" && (
+          <div className="animate-fade-up text-center">
+            <p className="mx-auto max-w-md text-sm text-muted-foreground">
+              Sua conta não está liberada para conversar agora. Se precisar, fale com a gente.
+            </p>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="font-tech mt-6 inline-block rounded-full border border-border bg-background/60 px-5 py-2 text-xs text-foreground backdrop-blur-sm transition-all hover:shadow-[var(--shadow-glow)]"
+            >
+              Sair
+            </button>
           </div>
         )}
       </div>
