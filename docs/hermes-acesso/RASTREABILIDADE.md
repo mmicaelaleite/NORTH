@@ -1,0 +1,73 @@
+# Rastreabilidade — backlog de 06/12/2026 → tarefas do `northacesso`
+
+> Cada item do `fontes/BACKLOG.md` (BL §n) ligado à tarefa que o implementa ou ao motivo de não estar neste plano.
+> O agente marca a coluna **Feito** com o hash do commit quando a tarefa fecha.
+
+| BL | Item | Tarefa | Feito |
+|---|---|---|---|
+| §1, §6.1 | Preservar Better Auth, Postgres, RLS, `withUser()`, `north_messages`, `north_memories`, AI Gateway; evoluir por migrations aditivas | AGENTE regras 6, 10, 20 (vale para todas) | — |
+| §1.1 P0 | Método 18+ definido | A3.0 | |
+| §1.1 P0 | Cadastro condicionado | A3.4, A3.5 | |
+| §1.1 P0 | Bloqueio de visitante na IA | A1.1, A1.2 | |
+| §1.1 P0 | Proteção de rotas privadas | A0.2, A1.3, A2.4 | |
+| §1.1 P1 | Status de conta | A2.2 | |
+| §1.1 P1 | Papéis e permissões | A2.3 | |
+| §1.1 P1 | E-mail verificado | A2.6 | |
+| §1.1 P1 | Política de sessão | A2.5 | |
+| §1.1 P1 | Painel administrativo mínimo | A4.1–A4.5 | |
+| §1.1 P2 | LGPD, inventário, direitos, RIPD, retenção, transferência | A5.1, A5.2 (rascunhos); execução da F2 é do `northdb` | |
+| §1.1 P3 | Memória F1–F16, observabilidade, backups, escala | Fora: plano do `northdb` | — |
+| §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra, Gate A0 decide se a A1 espera | |
+| §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | |
+| §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | |
+| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | |
+| §2.2 | Sessão: expiração, revogação, dispositivos | A2.5 | |
+| §2.2 | Limite de tentativas para produção | A2.7 | |
+| §2.2 | Campo `display_name` próprio | A2.1 | |
+| §2.2 nota | Não criar segundo hash de senha | AGENTE regra 10 | — |
+| §2.3 | Não criar `users`/`user_sessions`/`password_resets` | AGENTE regra 10 | — |
+| §2.4 | `north_uid()` nas novas políticas; `north_memories` até a F5.12 | AGENTE regra 6 | — |
+| §2.5 | Bloqueio antes do orquestrador; chave só no servidor | A1.2, A2.4 | |
+| §3 | `/api/chat` sem caminho anônimo | A1.2 | |
+| §3 | `/api/history` 401 | A1.3 | |
+| §3, §3.2 | Decidir `/api/voice-config` | A0.2, Gate A0, A1.5 | |
+| §3 | Fluxo 18+ no `/auth` | A3.7 | |
+| §3 | Separar `/` público da área da IA | A1.4 | |
+| §3.1 | Inverter o e2e do visitante | A1.6 | |
+| §3.2 | Todas as rotas privadas validam sessão, status, autorização e propriedade | A2.4, A6.1 | |
+| §3.2 | A interface não é a única barreira | AGENTE regra 7, A6.1 | |
+| §3.2 | Histórico do navegador ignorado com login | A1.2 (mantém F1.6) | |
+| §4 decisão | Sem conta de menor/responsável | Fora do escopo (PLANO) | — |
+| §4.1 | Método, CIN, titularidade, inconclusivo, momento | A3.0 | |
+| §4.2 | 7 estados | A2.2, A3.1 | |
+| §4.3 | `AgeVerificationService` separado | A3.1 | |
+| §4.3 | Desafio temporário, aleatório, curto, anti-repetição | A3.2 | |
+| §4.3 | OCR/autodeclaração/estimativa não aprovam | AGENTE regra 8, A3.6 | |
+| §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | |
+| §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | |
+| §4.3 | Não guardar documentos em lugar nenhum | AGENTE regra 8, A3.10 | |
+| §4.3 | Revisão/contestação | A3.8, A4.3 | |
+| §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | |
+| §4.4 | Motor próprio não cria fonte oficial | A3.0 | |
+| §5.1 | Nome, status, autorização 18+, último acesso, papel, plano | A2.1, A2.2, A2.3; último acesso e plano: propostas em `DECISOES.md` na A2.2 | |
+| §5.2 | Listar, ativar/suspender/bloquear/encerrar, revogar sessões | A4.2 | |
+| §5.2 | Aprovar verificação por operador autorizado | A4.3 | |
+| §5.2 | Indicadores sem expor conversas | A4.2 (proibição), proposta em `DECISOES.md` | |
+| §5.2 | MFA obrigatório para admin; opcional para usuário | A4.1 | |
+| §5.2 | Confirmação, menor privilégio, auditoria sem conteúdo | A4.2, A4.4 | |
+| §5.3 | Suporte sem acesso automático | A4.6 | |
+| §6.2 | `north_profiles` | A2.0 (F1.1) | |
+| §6.2 | `north_messages` e `north_memories` (F1.4, F5.12) | Fora: `northdb` | — |
+| §6.2 | Permissões, 18+ mínimo, auditoria | A2.3, A2.2/A3.2, A4.4 | |
+| §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | |
+| §7 | Inventário, bases legais, transparência, consentimentos, direitos, sensíveis, minimização, retenção, logs, incidentes, RIPD, transferência | A5.1, A5.2, A5.3, A5.4; consentimentos e exportação/correção: F2 do `northdb` | |
+| §7.1 | Referências legais e pontos jurídicos | A5.2 (`PERGUNTAS-JURIDICAS.md`) | |
+| §8.1 | Testes de autenticação e maioridade | A2.5, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | |
+| §8.2 | Testes de IA e isolamento | A1.1, A1.6, A2.4, A6.1 | |
+| §8.3 | Evidências de conclusão | A3.10, A6.1, A6.2, A6.3; Docker/worker/Gate F0 e backup: `northdb` | |
+| §9 | Fases F0–F17 | Fora: `northdb` (só a F1.1, se A2.0 = a) | — |
+| §10 | Ordem de execução (passos 0–5) | A0 → A1 → A2 → A3 → A4 → A5 → A6 (A2 antes de A3: ver PLANO, cabeçalho) | — |
+| §10 passos 6–8 | F1/F2, F3–F16, F17 e lançamento | Fora: `northdb` e humano | — |
+| §10.1 | Regras de coordenação | AGENTE §3 e regras 14, 19, 20; A2.8 | — |
+| §11 | Definição de pronto (13 itens) | A6.3 | |
+| §12 | Fora do escopo | PLANO "Fora do escopo" | — |
