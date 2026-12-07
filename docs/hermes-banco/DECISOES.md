@@ -317,3 +317,23 @@ M1 e M2 não se excluem: dá para começar com M1 em piloto e trocar ou somar M2
 - LGPD (Lei 13.709/2018), ECA (Lei 8.069/1990), ECA Digital (Lei 15.211/2025), Resolução CD/ANPD 19/2024.
 
 **O que o humano precisa devolver para a A3.6:** o método (M1, M2, combinação ou outro), as respostas aos itens 1 a 6 e o prazo de guarda do registro mínimo. Até lá, sigo a A2 e a A3 (exceto a A3.6) com o adaptador de teste.
+
+
+## DEC-021 — Política de sessão (A2.5)
+
+- **Data:** 07/12/2026 · **Status:** 🛑 **proposta, aguardando o humano no Gate A2** (já aplicada no código com os valores recomendados, que são os mesmos que o Better Auth usava sem configuração; trocar é mudar `src/server/session-policy.ts`) · **Relaciona:** PLANO do `northacesso` A2.5; BL §2.2, §8.1; migration 0006
+
+**O que já vale, qualquer que seja a escolha abaixo:**
+- Cada pedido confere a sessão no banco (sem cache no cookie). Encerrar uma sessão vale na chamada seguinte.
+- Encerram **todas** as sessões da conta: suspender, bloquear, pedir exclusão, revogar o 18+ (no banco, migration 0006) e trocar a senha pelo link do e-mail (Better Auth).
+- "Sair" encerra a sessão daquele aparelho. A pessoa pode listar e encerrar as próprias sessões pelas rotas do Better Auth (classe "conta"); a tela para isso não está no plano.
+
+**Duração (escolha do humano):**
+
+| Opção | Vence após | Renovação | Para quem usa | Risco |
+|---|---|---|---|---|
+| **A (recomendada)** | 7 dias **sem uso** | quando a pessoa usa, no máximo 1×/dia | entra de novo só se ficar 1 semana sem abrir | aparelho compartilhado ou perdido fica aberto até 7 dias (dá para encerrar pelas outras sessões ou trocando a senha) |
+| B | 1 dia sem uso | a cada hora de uso | entra quase todo dia | menos exposição; mais atrito para quem conversa com frequência |
+| C | 30 dias sem uso | 1×/dia | quase nunca entra de novo | exposição maior para conteúdo íntimo |
+
+**Recomendação: A.** Equilibra o cuidado com conteúdo íntimo e a experiência de companhia diária. Pontos para depois, fora da A2: limite máximo absoluto de sessão (ex.: 30 dias mesmo com uso), aviso de "entrou em um novo aparelho" e tela para ver e encerrar sessões.

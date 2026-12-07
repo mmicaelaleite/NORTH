@@ -27,13 +27,14 @@ async function signUp(label, name) {
   const email = `teste.conta${label}.${stamp}@north.local`;
   emails.push(email);
   const b = browser();
+  const password = `t-${randomBytes(12).toString("base64url")}`;
   const res = await authRequest(b, "/api/auth/sign-up/email", {
     method: "POST",
-    body: { email, password: `t-${randomBytes(12).toString("base64url")}`, name },
+    body: { email, password, name },
   });
   await res.text();
   const id = (await admin.query(`select id from "user" where email = $1`, [email])).rows[0]?.id;
-  return { b, email, res, id };
+  return { b, email, res, id, password };
 }
 
 const profileName = async (id) =>
@@ -162,4 +163,65 @@ test("A2.4 guarda central pelo endpoint: conta não ativa com sessão ainda aber
   const semEstado = await u.b.request("/api/history");
   assert.equal(semEstado.status, 403);
   await semEstado.text();
+});
+
+test("A2.5 sessão dura 7 dias sem uso (cookie e banco)", async () => {
+  const u = await signUp("sessao", "Sessao Teste");
+  const r = await authRequest(u.b, "/api/auth/sign-in/email", {
+    method: "POST",
+    body: { email: u.email, password: u.password },
+  });
+  const cookie = r.headers.get("set-cookie") ?? "";
+  await r.text();
+  const maxAge = Number(/session_token=[^;]*;[^,]*?Max-Age=(\d+)/i.exec(cookie)?.[1]);
+  assert.equal(maxAge, 7 * 24 * 60 * 60);
+  const { rows } = await admin.query(
+    `select extract(epoch from ("expiresAt" - now()))::int s from session where "userId" = $1`,
+    [u.id],
+  );
+  assert.ok(rows.length >= 1);
+  for (const row of rows) assert.ok(Math.abs(row.s - 7 * 24 * 60 * 60) < 120, String(row.s));
+});
+
+test("A2.5 suspender, bloquear, pedir exclusão ou revogar o 18+ derruba TODAS as sessões na chamada seguinte (BL §8.1)", async () => {
+  for (const [label, steps] of [
+    ["suspended", ["select north_account_set_status($1, 'suspended', 'admin_suspend')"]],
+    ["locked", ["select north_account_set_status($1, 'locked', 'security_lock')"]],
+    ["deletion", ["select north_account_set_status($1, 'deletion_requested', 'user_request')"]],
+    [
+      "revoked",
+      [
+        "select north_age_set_status($1, 'VERIFIED', 'teste')",
+        "select north_age_set_status($1, 'REVOKED', 'teste')",
+      ],
+    ],
+  ]) {
+    const u = await signUp(`rev${label}`, "Revoga Teste");
+    // segundo aparelho
+    const outro = browser();
+    const r = await authRequest(outro, "/api/auth/sign-in/email", {
+      method: "POST",
+      body: { email: u.email, password: u.password },
+    });
+    await r.text();
+    for (const b of [u.b, outro]) {
+      const ok = await b.request("/api/history");
+      assert.equal(ok.status, 200, `${label}: antes`);
+      await ok.text();
+    }
+    for (const sql of steps) await admin.query(sql, [u.id]);
+    for (const b of [u.b, outro]) {
+      for (const path of ["/api/history", "/api/voice-config"]) {
+        const depois = await b.request(path);
+        assert.equal(depois.status, 401, `${label}: ${path} depois`);
+        await depois.text();
+      }
+      const chat = await b.request("/api/chat", { method: "POST", body: { message: "Oi" } });
+      assert.equal(chat.status, 401, `${label}: chat depois`);
+      await chat.text();
+    }
+    const n = (await admin.query(`select count(*)::int n from session where "userId" = $1`, [u.id]))
+      .rows[0].n;
+    assert.equal(n, 0, `${label}: sessões no banco`);
+  }
 });

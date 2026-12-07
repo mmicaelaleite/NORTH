@@ -5,6 +5,7 @@ import { normalizeDisplayName } from "@/lib/display-name";
 
 import { getPool } from "./db";
 import { escapeHtml, sendMail } from "./mail";
+import { SESSION_POLICY } from "./session-policy";
 
 /**
  * Login da North (Better Auth) sobre o próprio Postgres — tabelas em db/migrations/0002_auth.sql.
@@ -34,6 +35,12 @@ export const auth = betterAuth({
   baseURL: env("BETTER_AUTH_URL"),
   advanced: {
     database: { generateId: "uuid" },
+  },
+  // A2.5: política de sessão (proposta DEC-021): 7 dias sem uso, renovação diária, sem cache.
+  session: {
+    expiresIn: SESSION_POLICY.expiresIn,
+    updateAge: SESSION_POLICY.updateAge,
+    cookieCache: { enabled: SESSION_POLICY.cookieCache.enabled },
   },
   emailAndPassword: {
     enabled: true,
