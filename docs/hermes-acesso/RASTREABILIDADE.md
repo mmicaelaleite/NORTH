@@ -59,7 +59,7 @@
 | §6.2 | `north_profiles` | A2.0 (F1.1) | F1.1 feita pelo `northacesso`, `d8c7e3c` |
 | §6.2 | `north_messages` e `north_memories` (F1.4, F5.12) | Fora: `northdb` | — |
 | §6.2 | Permissões, 18+ mínimo, auditoria | A2.3, A2.2/A3.2, A4.4 | |
-| §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | A2.4 `56646aa` (IA); A2.9 `GET /api/account/me` (hash no PROGRESSO) |
+| §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | A2.4 `56646aa` (IA); A2.9 `a6e8765` (`GET /api/account/me`) |
 | §7 | Inventário, bases legais, transparência, consentimentos, direitos, sensíveis, minimização, retenção, logs, incidentes, RIPD, transferência | A5.1, A5.2, A5.3, A5.4; consentimentos e exportação/correção: F2 do `northdb` | |
 | §7.1 | Referências legais e pontos jurídicos | A5.2 (`PERGUNTAS-JURIDICAS.md`) | |
 | §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz) |
