@@ -8,6 +8,12 @@ import { emailVerificationRequired } from "./env";
 import { googleLoginEnabled } from "./google-login";
 import { escapeHtml, sendMail } from "./mail";
 import { SESSION_POLICY, capSessionExpiry, sessionWithinMaxAge } from "./session-policy";
+import {
+  SIGNUP_TICKET_MESSAGES,
+  SignupTicketError,
+  createSignupTicketGate,
+  type TicketConsumeResult,
+} from "./signup-ticket";
 
 /**
  * Login da North (Better Auth) sobre o próprio Postgres — tabelas em db/migrations/0002_auth.sql.
@@ -31,6 +37,26 @@ function emailLayout(title: string, body: string, url: string, cta: string) {
 <p style="font-family:sans-serif;font-size:12px;color:#777">Se não foi você, ignore este e-mail.</p>`,
   };
 }
+
+/** A3.5: o cadastro exige ticket 18+ (src/server/signup-ticket.ts). */
+const signupTicket = createSignupTicketGate({
+  consume: async (ticketHash) => {
+    const { rows } = await getPool().query<{ r: TicketConsumeResult }>(
+      "select north_age_ticket_consume($1) as r",
+      [ticketHash],
+    );
+    return rows[0].r;
+  },
+  bind: async (ticketHash, userId) => {
+    const { rows } = await getPool().query<{ ok: boolean }>(
+      "select north_age_ticket_bind($1, $2) as ok",
+      [ticketHash, userId],
+    );
+    return rows[0].ok;
+  },
+  onBindFailed: (userId) =>
+    console.error(`[north-age] ticket não ligado à conta nova user_id=${userId} (fica sem 18+)`),
+});
 
 export const auth = betterAuth({
   database: getPool(),
@@ -117,12 +143,27 @@ export const auth = betterAuth({
       create: {
         // A2.1: o nome digitado no cadastro é obrigatório e vira north_profiles.display_name
         // (trigger da F1.1). Validado aqui, no servidor, para qualquer caminho de cadastro.
-        async before(user) {
+        // A3.5: e só com ticket 18+ válido (cookie da verificação), consumido antes de a conta
+        // existir. Vale para todos os caminhos de cadastro (e-mail e Google).
+        async before(user, context) {
           const name = normalizeDisplayName(user.name);
           if (!name) {
             throw new APIError("BAD_REQUEST", { message: "Nome inválido.", code: "INVALID_NAME" });
           }
+          try {
+            await signupTicket.before(context);
+          } catch (error) {
+            if (!(error instanceof SignupTicketError)) throw error;
+            throw new APIError("FORBIDDEN", {
+              message: SIGNUP_TICKET_MESSAGES[error.code],
+              code: error.code,
+            });
+          }
           return { data: { ...user, name } };
+        },
+        // A3.5: liga o ticket à conta nova e marca o 18+ como VERIFIED.
+        async after(user, context) {
+          await signupTicket.after(user.id, context);
         },
       },
     },

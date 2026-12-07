@@ -9,8 +9,8 @@ import { emailVerificationRequired } from "@/server/env";
  *                `if (!access.ok) return access.response;`
  */
 
-/** DEC-019: a guarda só passa a exigir 18+ VERIFIED na A3.5. */
-export const REQUIRE_AGE_VERIFIED = false;
+/** DEC-019: desde a A3.5 a guarda exige 18+ VERIFIED (conta, privada e administrativa). */
+export const REQUIRE_AGE_VERIFIED = true;
 
 /** Perfil + estado da conta, lidos como o próprio usuário (RLS). */
 export async function loadAccount(userId: string): Promise<AccountState | null> {

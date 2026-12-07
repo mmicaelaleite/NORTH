@@ -45,7 +45,8 @@ test("migration 0012 registrada; tabela só com hashes e datas; north_app sem ac
       "select column_name from information_schema.columns where table_schema = 'public' and table_name = 'north_age_tickets' order by ordinal_position",
     )
   ).rows.map((x) => x.column_name);
-  assert.deepEqual(cols, ["ticket_hash", "challenge_hash", "created_at", "expires_at", "used_at"]);
+  // "bound" entrou na 0013 (A3.5): só sim/não, sem user_id
+  assert.deepEqual(cols, ["ticket_hash", "challenge_hash", "created_at", "expires_at", "used_at", "bound"]);
   await assert.rejects(app.query("select * from north_age_tickets"), /permission denied/);
   await assert.rejects(
     app.query("select north_age_ticket_insert($1, $2, 600)", [h(), h()]),

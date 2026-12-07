@@ -391,3 +391,26 @@ M1 e M2 não se excluem: dá para começar com M1 em piloto e trocar ou somar M2
 - **IP** (o mesmo que o Better Auth enxerga): pega quem apaga o cookie a cada tentativa (robôs). Limite **mais alto (30)**, porque várias pessoas podem dividir o mesmo IP (casa, empresa, operadora de celular).
 - Um acerto de senha zera o contador daquele aparelho (são falhas **seguidas**, como decidido).
 **Limitações registradas:** (1) quem apaga cookies **e** troca de IP (rede móvel, VPN) não é contido por aparelho — continua o limite do Better Auth por IP (3 a cada 10 s); (2) pessoas atrás do mesmo IP podem ser bloqueadas juntas quando alguém erra 30 vezes; (3) em produção, o IP só é confiável atrás de um proxy que reescreva `x-forwarded-for` (configurar `trustedProxies` na F17); sem proxy, um robô pode forjar o cabeçalho; (4) quem tem conta própria pode intercalar um acerto a cada 9 erros e zerar o contador do aparelho (efeito de "seguidas"); o limite por IP do Better Auth continua valendo; (5) o cookie e o IP são dados pessoais (LGPD) — guardados só como hash, sem ligação com conta; entram no inventário da A5.1.
+
+
+## DEC-025 — Como o ticket 18+ chega ao cadastro (A3.3–A3.5)
+
+- **Data:** 07/12/2026 · **Status:** proposta do `northacesso`, implementada; para confirmação no 🛑 Gate A3 · **Relaciona:** PLANO do `northacesso` A3.3–A3.5, A3.11; DEC-015, DEC-016, DEC-019, DEC-022; AGENTE regra 8
+
+**Contexto.** O plano pede: ticket opaco, de uso único, "consumido na mesma transação" da criação da conta, e `GET /api/age-verification/status`. O Better Auth grava a conta pela conexão dele; os ganchos `user.create` rodam fora dessa transação (o `after` é enfileirado para depois do commit). Não dá para consumir o ticket literalmente na mesma transação sem alterar as tabelas do Better Auth (proibido, AGENTE regra 10) ou o pacote.
+
+**Opções.** (A) consumir no gancho `before` (antes de a conta existir) e ligar no `after`; (B) trigger em `"user"` que consome o ticket — exigiria passar o ticket para a conexão do Better Auth (não há como) ou mexer na tabela dele; (C) consumir só no `after` — a conta já existiria quando o ticket fosse recusado.
+
+**Escolha: (A), em dois passos, com falha sempre fechada.**
+1. `before`: lê o ticket **só do cookie HttpOnly** `north_age_ticket` (o corpo da requisição é ignorado: `adult_verified`, data de nascimento etc. nunca são lidos) e o consome no banco (uso único, atômico). Sem ticket válido, o Better Auth não cria nenhuma linha.
+2. `after`: `north_age_ticket_bind` liga o ticket consumido (há menos de 10 min, ainda não ligado) à conta **recém-criada** em `NOT_STARTED` e a marca `VERIFIED`. É o único caminho do app para `VERIFIED`.
+- Se o cadastro falhar entre os dois passos, o ticket é perdido e a pessoa refaz a verificação (incômodo raro, seguro). Se o passo 2 falhar, a conta fica `NOT_STARTED` e a guarda recusa a IA (registro só com `user_id`).
+
+**Outras escolhas desta etapa.**
+- **Ticket em cookie HttpOnly** (`Path=/api/auth`, 10 min, `Secure` em produção), nunca no corpo da resposta: o JavaScript da página não o vê e o navegador o manda sozinho no cadastro e no retorno do Google (A3.11).
+- **`status` por POST**, não GET: o identificador do desafio funciona como senha e não deve ir para endereço, histórico ou log de proxy.
+- **Adaptador de teste** ligado só com `NORTH_ENV=local` (a variável explícita da DEC-015; ausente = produção), sem criar outra variável — o que exigiria mudar de novo o compose ou o `.env`.
+- **Testes** (DEC-016): o ajudante `authRequest` de `tests/helpers/users.mjs` (compartilhado com o `northdb`) passa pela verificação de teste antes de cada cadastro; `ageTicket: false` testa a recusa. Fixtures e e2e não mudaram de outra forma.
+
+**Consequência para o `northdb`.** Qualquer teste ou script que crie conta precisa do ticket (usar `createTestUsers`/`authRequest`, que já cuidam disso). Inserir direto em `"user"` cria conta sem 18+, que a guarda recusa.
+
