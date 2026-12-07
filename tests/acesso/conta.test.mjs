@@ -225,3 +225,38 @@ test("A2.5 suspender, bloquear, pedir exclusão ou revogar o 18+ derruba TODAS a
     assert.equal(n, 0, `${label}: sessões no banco`);
   }
 });
+
+test("A2.9 GET /api/account/me: visitante 401; conta logada vê só os próprios dados, em qualquer estado", async () => {
+  const visitante = await browser().request("/api/account/me");
+  assert.equal(visitante.status, 401);
+  await visitante.text();
+
+  const a = await signUp("mea", "Ana Me");
+  const b = await signUp("meb", "Bia Me");
+  const r = await a.b.request("/api/account/me");
+  assert.equal(r.status, 200);
+  const me = await r.json();
+  assert.deepEqual(me, {
+    name: "Ana Me",
+    email: a.email,
+    emailVerified: false,
+    accountStatus: "active",
+    ageStatus: "NOT_STARTED",
+  });
+  assert.ok(!JSON.stringify(me).includes(b.email), "nunca dados de outra conta");
+
+  // ?user_id= de outra conta é ignorado: o id vem só da sessão
+  const tentativa = await a.b.request(
+    `/api/account/me?user_id=${b.id}&email=${encodeURIComponent(b.email)}`,
+  );
+  assert.equal((await tentativa.json()).email, a.email);
+
+  // classe "conta": com a conta suspensa e a sessão ainda aberta, continua respondendo (com o estado)
+  await admin.query(
+    "update north_account_state set account_status = 'suspended' where user_id = $1",
+    [a.id],
+  );
+  const suspensa = await a.b.request("/api/account/me");
+  assert.equal(suspensa.status, 200);
+  assert.equal((await suspensa.json()).accountStatus, "suspended");
+});

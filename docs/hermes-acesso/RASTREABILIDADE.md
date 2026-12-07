@@ -20,7 +20,7 @@
 | §2.1 | Gate F0 pendente | Fora (é do `northdb`); A0.1 registra (Gate F0 aprovado em 06/12, `aa2b1e9`; DEC-018 tirou a pergunta do Gate A0) | A0.1 `3456038` |
 | §2.2 | Recuperação de senha: expiração, uso único, mensagens | A2.7 | A2.7 `532e525` (testes) |
 | §2.2 | Confirmação de e-mail obrigatória em produção | A2.6 | A2.6 `60f5c32` |
-| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 (hash no PROGRESSO) |
+| §2.2 | Google desligado ou sob o 18+ | A2.8, A3.11 | A2.8 `faa8ecb` |
 | §2.2 | Sessão: expiração, revogação, dispositivos | A2.5 | A2.5 `fe52d30`; tela de dispositivos fora do plano (DEC-021) |
 | §2.2 | Limite de tentativas para produção | A2.7 | A2.7 (por IP; por conta: Gate A2) |
 | §2.2 | Campo `display_name` próprio | A2.1 | A2.1 `f2a6218` |
@@ -59,7 +59,7 @@
 | §6.2 | `north_profiles` | A2.0 (F1.1) | F1.1 feita pelo `northacesso`, `d8c7e3c` |
 | §6.2 | `north_messages` e `north_memories` (F1.4, F5.12) | Fora: `northdb` | — |
 | §6.2 | Permissões, 18+ mínimo, auditoria | A2.3, A2.2/A3.2, A4.4 | |
-| §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | |
+| §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | A2.4 `56646aa` (IA); A2.9 `GET /api/account/me` (hash no PROGRESSO) |
 | §7 | Inventário, bases legais, transparência, consentimentos, direitos, sensíveis, minimização, retenção, logs, incidentes, RIPD, transferência | A5.1, A5.2, A5.3, A5.4; consentimentos e exportação/correção: F2 do `northdb` | |
 | §7.1 | Referências legais e pontos jurídicos | A5.2 (`PERGUNTAS-JURIDICAS.md`) | |
 | §8.1 | Testes de autenticação e maioridade | A0.3 (matriz), A2.5, A2.6, A2.7, A3.5, A3.9, A5.4, A6.1 | A0.3 `1071754` (matriz) |

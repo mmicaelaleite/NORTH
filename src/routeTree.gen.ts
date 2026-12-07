@@ -18,6 +18,7 @@ import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiVoiceConfigRouteImport } from './routes/api/voice-config'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiAdminStatusRouteImport } from './routes/api/admin/status'
+import { Route as ApiAccountMeRouteImport } from './routes/api/account/me'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,11 @@ const ApiAdminStatusRoute = ApiAdminStatusRouteImport.update({
   path: '/api/admin/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAccountMeRoute = ApiAccountMeRouteImport.update({
+  id: '/api/account/me',
+  path: '/api/account/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/api/voice-config': typeof ApiVoiceConfigRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
+  '/api/account/me': typeof ApiAccountMeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/api/voice-config': typeof ApiVoiceConfigRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
+  '/api/account/me': typeof ApiAccountMeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/api/voice-config': typeof ApiVoiceConfigRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
+  '/api/account/me': typeof ApiAccountMeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/api/voice-config'
     | '/api/auth/$'
     | '/api/admin/status'
+    | '/api/account/me'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -133,6 +143,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/admin/status'
     | '/api/admin/status'
+    | '/api/account/me'
+    | '/api/account/me'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   ApiVoiceConfigRoute: typeof ApiVoiceConfigRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAdminStatusRoute: typeof ApiAdminStatusRoute
+  ApiAccountMeRoute: typeof ApiAccountMeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/account/me': {
+      id: '/api/account/me'
+      path: '/api/account/me'
+      fullPath: '/api/account/me'
+      preLoaderRoute: typeof ApiAccountMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiVoiceConfigRoute: ApiVoiceConfigRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAdminStatusRoute: ApiAdminStatusRoute,
+  ApiAccountMeRoute: ApiAccountMeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

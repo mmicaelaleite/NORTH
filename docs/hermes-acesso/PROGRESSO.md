@@ -216,8 +216,14 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - **Antes**: `src/server/google-login.test.ts` → falha (`ERR_MODULE_NOT_FOUND`). **Depois**: 3/3 — não liberado hoje; **com as chaves no ambiente e sem liberação → desligado**; só liga com liberação e chaves.
     - Pelo endpoint (`tests/acesso/google.test.mjs`, novo; Docker em `532e525`): `GET /api/auth-options` → `{"google":false}` (a tela de login só mostra o botão quando é `true`); `POST /api/auth/sign-in/social` com `google` → 4xx sem endereço de redirecionamento; callback do Google (GET e POST) → redireciona com `error`, sem abrir sessão; nenhuma conta Google nem sessão criada → **3/3**. (Ajuste no meu teste durante a tarefa: o POST do callback repassa para o GET; o teste segue esse passo.)
     - `npm test` → **71/71**; `tsc` → exit 0; ESLint → 0 problemas.
-    Arquivos: `src/server/google-login.ts`, `src/server/google-login.test.ts`, `tests/acesso/google.test.mjs` (novos); `src/server/auth.ts`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.9.
-- [ ] **A2.9** `GET /api/account/me`
+    Arquivos: `src/server/google-login.ts`, `src/server/google-login.test.ts`, `tests/acesso/google.test.mjs` (novos); `src/server/auth.ts`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: `faa8ecb` (Docker reconstruído: `google.test.mjs` 3/3).
+- [x] **A2.9** `GET /api/account/me`
+  Evidência (07/12/2026):
+    - `src/server/account-me-handler.ts` (novo) + rota `src/routes/api/account/me.ts` (classe **conta**, DEC-019): sem sessão 401; sem perfil/estado 403; senão 200 com **só** `name` (`display_name`), `email`, `emailVerified`, `accountStatus` (com `pending_email` derivado quando a confirmação é exigida, DEC-017) e `ageStatus`. Sem id, papel, motivos nem datas. Responde em qualquer estado da conta (a tela da A3.7 vai usar). `loadAccount` passou a ser exportado de `require-access.ts` (mesma leitura com RLS da guarda). `src/routeTree.gen.ts` atualizado à mão; rota classificada no `MAPA-ROTAS.md` (linha 23 da matriz já previa).
+    - **Antes** (Docker em `faa8ecb`): `conta.test.mjs` A2.9 → falha (rota não existia: 404 em vez de 401).
+    - Unitários `src/server/account-me.test.ts` (5): 401 sem consultar; exatamente os 5 campos; responde com `locked`/`suspended`/`deletion_requested`; `pending_email` derivado; sem perfil 403. `npm test` → **76/76**; `tsc` → exit 0; ESLint → 0; mapa 5/5.
+    - Pela API depois da reconstrução e regressão completa: ver o Gate A2.
+    Arquivos: `src/server/account-me-handler.ts`, `src/server/account-me.test.ts`, `src/routes/api/account/me.ts` (novos); `src/server/require-access.ts`, `src/routeTree.gen.ts`, `tests/acesso/conta.test.mjs`, `docs/hermes-acesso/MAPA-ROTAS.md`, `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado no Gate A2.
 - [ ] 🛑 **Gate A2** — aprovado pelo humano em: —
 
 ## A3 — Motor de verificação 18+
