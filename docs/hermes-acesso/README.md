@@ -29,8 +29,10 @@ docker exec -u hermes hermes hermes profile create northacesso --clone-from nort
 ### 3. Dar a alma ao agente (repita sempre que o `AGENTE.md` mudar)
 
 ```
-docker exec -u hermes hermes sh -c "P=$(hermes profile show northacesso | sed -n 's/^Path: *//p'); cp /workspace/north/docs/hermes-acesso/AGENTE.md $P/SOUL.md && echo copiado para $P"
+docker exec -u hermes hermes cp /workspace/north/docs/hermes-acesso/AGENTE.md /opt/data/profiles/northacesso/SOUL.md
 ```
+
+(Passos 2 e 3 já feitos em 06/12/2026.)
 
 ### 4. Mandar o agente começar
 
