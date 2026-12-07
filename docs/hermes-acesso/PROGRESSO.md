@@ -12,7 +12,7 @@
 
 ## Decisões já tomadas antes do início (07/12/2026)
 
-DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticket), DEC-017 (`pending_email` vem do Better Auth), DEC-018 (Gate F0 antes; Word fora do git). A2.0 continua aberta.
+DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticket), DEC-017 (`pending_email` vem do Better Auth), DEC-018 (Gate F0 antes; Word fora do git). A2.0 decidida em 07/12/2026: opção (a).
 
 ## A0 — Linha de base e mapa de acesso
 - [x] **A0.1** Linha de base
@@ -129,7 +129,17 @@ DEC-015 (`NORTH_ENV`), DEC-016 (contas antigas descartadas; contas só com ticke
     - Pendências e pontos para o humano: ver "Pedidos ao humano" (vigia do Docker) e o relatório do Gate A1.
 
 ## A2 — Conta, papéis e guarda central
-- [ ] 🛑 **A2.0** Quem faz a `north_profiles` (F1.1) — decidido pelo humano em: —
+- [x] 🛑 **A2.0** Quem faz a `north_profiles` (F1.1) — decidido pelo humano em: 07/12/2026, opção **(a)**: o `northacesso` faz a F1.1 exatamente como no `docs/hermes-banco/PLANO.md` e marca no progresso do `northdb`. (Decisão de execução, sem mudar o que o usuário vê nem o que é guardado além do previsto na F1.1; registrada aqui, sem DEC nova.)
+  **F1.1 feita** (07/12/2026) — migration `db/migrations/0005_f1_1_north_profiles.sql`:
+    - `north_profiles` (`user_id` PK → `"user"(id)` on delete cascade, `display_name` 1–80 caracteres ou nulo, `timezone` = `America/Sao_Paulo`, `locale` = `pt-BR`, `created_at`, `updated_at` + trigger `set_updated_at`), RLS ligado, política `north_profiles_owner` com `north_uid()`. Permissões: `north_app`/`north_worker` só **leem** o próprio perfil; `north_app` altera só `display_name`, `timezone`, `locale`. Ninguém do app cria nem apaga perfil.
+    - Trigger `after insert on "user"` → `north_profiles_create_for_user()` (`security definer`, `search_path = ''`): cria o perfil com o nome do cadastro; se o nome violar a regra, tenta sem nome; qualquer erro vira `warning` só com `user_id` e `sqlstate`. **Nunca bloqueia o cadastro.** (A única mudança em tabela do Better Auth é este trigger, exigido pela F1.1.)
+    - Backfill dos usuários existentes (hoje 0, DEC-016). FKs de `north_messages` e `north_memories` reapontadas para `north_profiles(user_id)` com cascata; políticas das duas recriadas com `north_uid()`.
+    - Saudações: `src/lib/greetings.ts` (novo) — com nome, "Oi, {display_name}."; sem nome, "Oi." (neutra). `ConversationContext.tsx` usa o nome que `/api/history` passou a devolver (`name`, lido de `north_profiles`); o "Mi" fixo saiu (`grep -rn "Oi, Mi" src` → vazio, exit 1). Sair limpa o nome.
+  Evidência:
+    - **Teste antes da migration** (`E2E_DB_HOST=host.docker.internal node --test tests/db/f1-1-profiles.test.mjs`): **0/10** (todos falham: tabela não existe). Migration aplicada (`migrate.mjs` → `aplicada: 0005_f1_1_north_profiles.sql`). Depois: **10/10** — registro da migration; perfil criado com nome e padrões; trigger à prova de falha (nome de 200 caracteres e nome em branco → conta criada, perfil sem nome); catálogo: só `north_profiles` referencia `"user"` (fora `session`/`account` do Better Auth); FKs de mensagens/lembranças → `north_profiles` com cascata; políticas com `north_uid()`; RLS (B só vê o próprio perfil, sem contexto 0; B não altera o de A; altera o próprio nome); `north_app` não cria nem apaga perfil (`permission denied`); excluir a conta apaga perfil, mensagens e lembranças.
+    - `npm test` → **37/37** (3 novos de saudação); `npm run test:db` → **19/19**; `tsc` → exit 0; ESLint nos arquivos novos → 0 erros.
+    - e2e: duas verificações novas ("cadastro cria o perfil com o nome digitado", "saudação usa o nome do perfil", "excluir a conta apaga o perfil"): resultado depois da reconstrução do Docker, registrado na A2.1.
+    Arquivos: `db/migrations/0005_f1_1_north_profiles.sql`, `tests/db/f1-1-profiles.test.mjs`, `src/lib/greetings.ts`, `src/lib/greetings.test.ts` (novos); `src/server/history-handler.ts`, `src/components/north/ConversationContext.tsx`, `tests/e2e/login-chat.e2e.mjs` (**compartilhado**), `docs/hermes-banco/PROGRESSO.md` (**compartilhado**: só a linha da F1.1), `docs/hermes-acesso/PROGRESSO.md`, `docs/hermes-acesso/RASTREABILIDADE.md`. Commit: hash registrado na A2.1.
 - [ ] **A2.1** Nome de exibição
 - [ ] **A2.2** Estado da conta
 - [ ] **A2.3** Papéis (RBAC)

@@ -16,17 +16,22 @@ export function createHistoryHandler(deps: HistoryDeps) {
     const user = await deps.getUser(request);
     // A1.3: rota privada. Sem sessão → 401, sem tocar no banco.
     if (!user) return signInRequired();
-    const rows = await deps.withUser(user.id, async (tx) => {
-      const { rows } = await tx.query<{ id: string; role: "user" | "north"; content: string }>(
+    const { rows, name } = await deps.withUser(user.id, async (tx) => {
+      const messages = await tx.query<{ id: string; role: "user" | "north"; content: string }>(
         `select id, role, content from (
            select id, role, content, created_at from north_messages
            order by created_at desc limit 200
          ) recent order by created_at asc`,
       );
-      return rows;
+      // F1.1: o nome das saudações vem do perfil (display_name), nunca do e-mail.
+      const profile = await tx.query<{ display_name: string | null }>(
+        "select display_name from north_profiles where user_id = $1",
+        [user.id],
+      );
+      return { rows: messages.rows, name: profile.rows[0]?.display_name ?? null };
     });
     return Response.json(
-      { account: user.email, messages: rows },
+      { account: user.email, name, messages: rows },
       { headers: { "cache-control": "no-store" } },
     );
   };

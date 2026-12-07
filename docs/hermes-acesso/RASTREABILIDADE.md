@@ -56,7 +56,7 @@
 | §5.2 | MFA obrigatório para admin; opcional para usuário | A4.1 | |
 | §5.2 | Confirmação, menor privilégio, auditoria sem conteúdo | A4.2, A4.4 | |
 | §5.3 | Suporte sem acesso automático | A4.6 | |
-| §6.2 | `north_profiles` | A2.0 (F1.1) | |
+| §6.2 | `north_profiles` | A2.0 (F1.1) | F1.1 feita pelo `northacesso` (hash no PROGRESSO) |
 | §6.2 | `north_messages` e `north_memories` (F1.4, F5.12) | Fora: `northdb` | — |
 | §6.2 | Permissões, 18+ mínimo, auditoria | A2.3, A2.2/A3.2, A4.4 | |
 | §6.3 | Endpoints 18+, conta, admin, IA | A3.3, A2.9, A5.4, A4.2, A2.4 | |

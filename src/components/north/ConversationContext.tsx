@@ -2,6 +2,7 @@ import { createContext, useContext, useRef, useState, useCallback, useEffect } f
 
 import { authClient } from "@/lib/auth-client";
 import { accessFromHistoryStatus, type ConversationAccess } from "@/lib/conversation-access";
+import { welcomeBack, welcomeFirst } from "@/lib/greetings";
 
 export interface ChatMessage {
   id: string;
@@ -33,16 +34,6 @@ interface ConversationContextValue {
 
 const ConversationContext = createContext<ConversationContextValue | null>(null);
 
-/** apresentação — só na primeira vez que a pessoa chega */
-const WELCOME_FIRST = [
-  "Oi, Mi. Eu sou a North.",
-  "Fico por aqui pra pensar as coisas junto com você.",
-  "Como tá sendo o seu dia?",
-];
-
-/** quando já existe história entre vocês */
-const WELCOME_BACK = ["Oi, Mi. Que bom te ver de novo.", "Como você tá hoje?"];
-
 /** espera o véu de abertura (LightIntro) se dissolver antes de falar */
 const INTRO_MS = 1500;
 
@@ -65,6 +56,8 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   const busy = useRef(false);
   const abort = useRef<AbortController | null>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
+  /** como a pessoa quer ser chamada (display_name do perfil); null = saudação neutra */
+  const nameRef = useRef<string | null>(null);
 
   messagesRef.current = messages;
 
@@ -133,9 +126,11 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
         if (allowed === "open") {
           const data = (await res.json()) as {
             account: string | null;
+            name?: string | null;
             messages: { id: string; role: ChatMessage["role"]; content: string }[];
           };
           email = data.account;
+          nameRef.current = data.name ?? null;
           history = data.messages.map((row) => ({
             id: row.id,
             role: row.role,
@@ -165,7 +160,11 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       if (typeof window !== "undefined") window.localStorage.setItem(STORAGE_KEY, "1");
 
       const t = setTimeout(
-        () => respondMany(alreadyMet ? WELCOME_BACK : WELCOME_FIRST, [500, 900]),
+        () =>
+          respondMany(
+            alreadyMet ? welcomeBack(nameRef.current) : welcomeFirst(nameRef.current),
+            [500, 900],
+          ),
         history.length > 0 ? 400 : INTRO_MS,
       );
       timers.current.push(t);
@@ -190,6 +189,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     setEngaged(false);
     setAccount(null);
     setAccess("closed");
+    nameRef.current = null;
     try {
       await authClient.signOut();
     } catch (error) {
@@ -321,7 +321,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     setMessages([]);
     setThinking(false);
     setEngaged(false);
-    respondMany(WELCOME_BACK, [400, 700]);
+    respondMany(welcomeBack(nameRef.current), [400, 700]);
   }, [respondMany]);
 
   return (

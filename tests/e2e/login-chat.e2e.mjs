@@ -127,6 +127,11 @@ check(
   "histórico devolve as mensagens do próprio usuário",
   hist.account === A.email && hist.messages.length === 2,
 );
+check("saudação usa o nome do perfil (display_name)", hist.name === A.name);
+const perfilA = (
+  await admin.query(`select display_name from north_profiles where user_id = $1`, [userA.id])
+).rows[0];
+check("cadastro cria o perfil com o nome digitado", perfilA?.display_name === A.name);
 
 r = await a.request("/api/voice-config");
 const voz = await r.json().catch(() => ({}));
@@ -256,7 +261,13 @@ const sobras = (
     [userA.id, userB.id],
   ])
 ).rows[0].n;
+const perfisSobra = (
+  await admin.query("select count(*)::int n from north_profiles where user_id = any($1)", [
+    [userA.id, userB.id],
+  ])
+).rows[0].n;
 check("excluir a conta apaga mensagens e memórias em cascata", sobras === 0);
+check("excluir a conta apaga o perfil (user → north_profiles)", perfisSobra === 0);
 
 await admin.end();
 console.log(`\n${results.filter(Boolean).length}/${results.length} verificações passaram`);
