@@ -46,7 +46,7 @@
 | §4.3 | Ticket opaco, uso único, sem dados pessoais | A3.4 | A3.4 `40a7a06` |
 | §4.3 | Ticket consumido no servidor; `adult_verified` do navegador ignorado | A3.5 | A3.5 `45e7547` (DEC-025) |
 | §4.3 | Não guardar documentos em lugar nenhum | AGENTE regra 8, A3.10 | |
-| §4.3 | Revisão/contestação | A3.8, A4.3 | |
+| §4.3 | Revisão/contestação | A3.8, A4.3 | A3.8 `e27d1e7` (pedido, fila e decisão no banco; painel na A4.3) |
 | §4.3 | Registro mínimo após validação jurídica | A3.2 (prazo configurável), A5.2 | A3.2 `7204a5d` (24 h, configurável) |
 | §4.4 | Motor próprio não cria fonte oficial | A3.0 | registrado na DEC-020 (M3 não viável sem especificação oficial) |
 | §5.1 | Nome, status, autorização 18+, último acesso, papel, plano | A2.1, A2.2, A2.3; último acesso e plano: propostas em `DECISOES.md` na A2.2 | |
