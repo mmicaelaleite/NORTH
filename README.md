@@ -131,7 +131,7 @@ O repositório roda a North no Docker em dois computadores, **um de cada vez**, 
 
 **Instalação (uma vez por máquina):**
 
-- Windows (projeto fora do OneDrive, ex.: `C:\dev\north`): `powershell -ExecutionPolicy Bypass -File scripts\setup\instalar-windows.ps1`
+- Windows (projeto fora do OneDrive, ex.: `C:\Users\paulo\Documents\North-projeto`): `powershell -ExecutionPolicy Bypass -File scripts\setup\instalar-windows.ps1`
 - Mac (projeto fora do iCloud/OneDrive, ex.: `~/dev/north`): `git clone <link do repositório> ~/dev/north && cd ~/dev/north && sh scripts/setup/instalar-mac.sh`
 
 O script ativa os ganchos (`.githooks/`), confere o `.env`, registra o vigia (Agendador de Tarefas "North Sync" no Windows; `launchd` `com.north.sync` no Mac) e sobe a North.

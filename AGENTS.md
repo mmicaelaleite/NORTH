@@ -13,7 +13,7 @@
 
 Leia também: `README.md`, `docs/hermes-banco/DECISOES.md` (DEC-013 e DEC-014) e as regras de `docs/hermes-banco/AGENTE.md`.
 
-**Onde trabalhar.** Na pasta do projeto (Windows `C:\dev\north`, Mac `~/dev/north`), no branch `main`, em modo local. Não crie branch nem worktree: só commits no `main` são enviados e atualizam o Docker.
+**Onde trabalhar.** Na pasta do projeto (Windows `C:\Users\paulo\Documents\North-projeto`, Mac `~/dev/north`), no branch `main`, em modo local. Não crie branch nem worktree: só commits no `main` são enviados e atualizam o Docker.
 
 **Git (DEC-014).** Cada commit no `main` dispara `.githooks/post-commit`, que envia ao GitHub e reconstrói o Docker; o vigia (`scripts/sync/`, a cada minuto) cobre o que o gancho não conseguir. Portanto:
 - não rode `git push`, `git pull` nem `docker compose up` para publicar;

@@ -18,7 +18,7 @@ As decisões continuam num lugar só: `docs/hermes-banco/DECISOES.md`.
 
 ### 1. Ambiente no ar
 
-O Docker Desktop aberto, o Hermes (`hermes`) rodando e a North no Docker (`npm.cmd run docker:up` em `C:\dev\north`). O Hermes enxerga o projeto em `/workspace/north`.
+O Docker Desktop aberto, o Hermes (`hermes`) rodando e a North no Docker (`npm.cmd run docker:up` em `C:\Users\paulo\Documents\North-projeto`). O Hermes enxerga o projeto em `/workspace/north`.
 
 ### 2. Criar o perfil `northacesso` (uma vez só, no cmd ou no PowerShell)
 

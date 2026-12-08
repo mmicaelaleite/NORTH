@@ -20,7 +20,7 @@ O agente também vai criar, durante o trabalho: `LGPD-INVENTARIO.md`, `ESTUDO-CO
 ### 1. Deixar o ambiente no ar (no Windows, no cmd)
 
 ```
-cd C:\Users\paulo\OneDrive\Documentos\north-projeto
+cd C:\Users\paulo\Documents\North-projeto
 npm.cmd run db:up
 npm.cmd run db:migrate
 npm.cmd run dev
