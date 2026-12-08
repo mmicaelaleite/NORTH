@@ -30,7 +30,32 @@ export default defineConfig(({ command, mode }) => {
           client: { files: ["**/server/**"], specifiers: ["server-only"] },
         },
       }),
-      ...(command === "build" ? [nitro({ preset: "node-server" })] : []),
+      // traceDeps: o OCR (tesseract.js) e o reconhecimento facial (onnxruntime-node) carregam
+      // arquivos por caminho em tempo de execução; sem isso o servidor empacotado não os leva junto
+      // e a verificação 18+ falha com MODULE_NOT_FOUND (liberado pelo humano no Gate A3).
+      ...(command === "build"
+        ? [
+            nitro({
+              preset: "node-server",
+              traceDeps: ["tesseract.js*", "tesseract.js-core*", "onnxruntime-node*"],
+              // O nf3 monta a lista de arquivos desses pacotes com repetições e copia tudo em
+              // paralelo; no Windows, duas cópias simultâneas da mesma DLL do onnxruntime dão
+              // EBUSY e o build cai. Tirar as repetições antes da cópia resolve (no Linux não muda nada).
+              traceOpts: {
+                hooks: {
+                  tracedPackages(
+                    pkgs: Record<string, { versions: Record<string, { files: string[] }> }>,
+                  ) {
+                    for (const pkg of Object.values(pkgs)) {
+                      for (const entry of Object.values(pkg.versions))
+                        entry.files = [...new Set(entry.files)];
+                    }
+                  },
+                },
+              },
+            }),
+          ]
+        : []),
       viteReact(),
     ],
     resolve: {
