@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import { AgeCheck } from "@/components/north/AgeCheck";
+import { AgeCheck, type EvidenceEvent } from "@/components/north/AgeCheck";
 import { GoogleButton } from "@/components/north/GoogleButton";
 import { FIELD, LABEL, MAIN, PRIMARY, TITLE } from "@/components/north/login-ui";
 import { LoginToast } from "@/components/north/LoginToast";
@@ -95,6 +95,20 @@ function CriarContaPage() {
     else if (step === "inconclusive" || step === "not_eligible" || step === "pending")
       react("wait");
     else react(null);
+  }
+
+  /** Cada imagem da verificação faz o eclipse reagir e diz o que falta. */
+  function onEvidence(event: EvidenceEvent) {
+    keystroke();
+    if (event.kind === "reading_pdf") return react("read");
+    if (event.kind === "problem") return show({ kind: "info", mood: "err", text: event.text });
+    const has =
+      event.kind === "selfie"
+        ? "Selfie pronta."
+        : event.fromPdf
+          ? "PDF lido."
+          : "Documento pronto.";
+    show({ kind: "ok", mood: "attn", text: has });
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -222,7 +236,14 @@ function CriarContaPage() {
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{intro.text}</p>
         </header>
 
-        {view === "idade" && <AgeCheck methods={ageMethods} step={ageStep} onStep={onAgeStep} />}
+        {view === "idade" && (
+          <AgeCheck
+            methods={ageMethods}
+            step={ageStep}
+            onStep={onAgeStep}
+            onEvidence={onEvidence}
+          />
+        )}
 
         {view === "form" && (
           <>

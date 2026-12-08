@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
+import { AGE_SELFIE_REQUIRED } from "@/lib/age-policy";
 import { isProduction } from "@/server/env";
 
 import { CIN_FACE_METHOD, createCinFaceAdapter } from "./adapter";
@@ -112,6 +113,7 @@ export function createRuntimeCinFaceAdapter(decode = decodeWithSharp) {
     models: () => loadFaceModels(),
     threshold: FACE_THRESHOLD,
     maxImageBytes: 4 * 1024 * 1024,
+    requireSelfie: AGE_SELFIE_REQUIRED,
   });
 }
 

@@ -1,11 +1,16 @@
 import { betterAuth } from "better-auth";
-import { APIError, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 
 import { normalizeDisplayName } from "@/lib/display-name";
 
 import { getPool, withUser } from "./db";
 import { emailVerificationRequired } from "./env";
 import { googleLoginEnabled } from "./google-login";
+import {
+  PASSWORD_GATED_PATHS,
+  SENSITIVE_RATE_LIMIT,
+  checkCurrentPassword,
+} from "./login-change-guard";
 import { escapeHtml, sendMail } from "./mail";
 import { SESSION_POLICY, capSessionExpiry, sessionWithinMaxAge } from "./session-policy";
 import {
@@ -110,6 +115,48 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     storage: "database",
+    // Perfil: trocar e-mail ou senha erra a senha atual poucas vezes antes de esperar.
+    customRules: {
+      "/change-email": SENSITIVE_RATE_LIMIT,
+      "/change-password": SENSITIVE_RATE_LIMIT,
+    },
+  },
+  // Perfil: troca de e-mail ligada, mas só com a senha atual (gancho abaixo) E confirmação por
+  // e-mail. Nunca troca direto. Com o e-mail atual confirmado, o primeiro link vai para ele;
+  // depois, o link final vai para o e-mail novo.
+  user: {
+    changeEmail: {
+      enabled: true,
+      updateEmailWithoutVerification: false,
+      async sendChangeEmailConfirmation({ user, newEmail, url }) {
+        const mail = emailLayout(
+          "Confirmar a troca de e-mail",
+          `Recebemos um pedido para trocar o e-mail da sua conta da North para ${newEmail}. Se foi você, confirme pelo link. Depois, vamos mandar um último link para o e-mail novo.`,
+          url,
+          "Confirmar a troca",
+        );
+        await sendMail({ to: user.email, subject: "North — confirmar a troca de e-mail", ...mail });
+      },
+    },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (!PASSWORD_GATED_PATHS.has(ctx.path)) return;
+      const session = await getSessionFromCtx(ctx);
+      if (!session) return; // a própria rota responde 401
+      const accounts = await ctx.context.internalAdapter.findAccounts(session.user.id);
+      const ok = await checkCurrentPassword(
+        (ctx.body as Record<string, unknown> | undefined)?.currentPassword,
+        accounts,
+        (hash, password) => ctx.context.password.verify({ hash, password }),
+      );
+      if (!ok) {
+        throw new APIError("BAD_REQUEST", {
+          message: "Senha incorreta.",
+          code: "INVALID_PASSWORD",
+        });
+      }
+    }),
   },
   databaseHooks: {
     session: {

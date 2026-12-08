@@ -28,6 +28,7 @@
 - (07/12, **A3.6 no Docker — precisa de autorização**) O OCR não carrega dentro do app empacotado. Peço autorização para mudar **uma linha** do `vite.config.ts` (arquivo fora da minha lista):
   `...(command === "build" ? [nitro({ preset: "node-server", traceDeps: ["tesseract.js*", "tesseract.js-core*", "onnxruntime-node*"] })] : []),`
   Isso faz o build levar esses pacotes inteiros para o servidor, sem mudar mais nada. Depois eu confiro pelo endpoint (`idade.test.mjs` A3.6) e fecho a A3.6. Se não funcionar, aviso e proponho outra saída.
+  **Resolvido (07/12):** o humano pediu a correção ("Corrija") e a linha foi aplicada. Conferido no Docker pelo endpoint público: documento 18+ → VERIFIED (~2 s); documento de menor → INCONCLUSIVE. Regra atual: basta o documento (`src/lib/age-policy.ts`, `AGE_SELFIE_REQUIRED = false`).
 
 - (07/12, **A3.10 — conferência que só você consegue fazer** 🧪) Depois de rodar `tests/acesso/sentinela.test.mjs` (eu rodo), no PowerShell, na pasta do projeto: `docker compose logs --no-color | Select-String -SimpleMatch "NORTHSENTINELA"` — o certo é **não aparecer nenhuma linha**. Me diga o resultado.
 

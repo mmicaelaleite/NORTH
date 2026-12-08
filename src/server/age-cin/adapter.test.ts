@@ -129,6 +129,32 @@ describe("A3.6 adaptador cin_ocr_face", () => {
     console.error = err;
   });
 
+  it("sem exigir selfie: basta o documento 18+ (selfie nem é lida)", async () => {
+    const { adapter, calls } = setup({ requireSelfie: false });
+    const doc = { document: Buffer.from([200, 1, 2, 3]).toString("base64") };
+    assert.deepEqual(await adapter.verify(doc), {
+      outcome: "VERIFIED",
+      reason: "cin_document_adult",
+    });
+    // rosto diferente na selfie não importa: ela não é decodificada
+    assert.equal((await adapter.verify(ev(200, 10))).outcome, "VERIFIED");
+    assert.equal(calls.decoded.length, 0);
+  });
+
+  it("sem exigir selfie: menor ou data incerta nunca aprova", async () => {
+    const menor = setup({ requireSelfie: false }, ["Data de Nascimento 08/12/2008"]).adapter;
+    assert.deepEqual(await menor.verify(ev()), {
+      outcome: "INCONCLUSIVE",
+      reason: "document_under_18",
+    });
+    const incerta = setup({ requireSelfie: false }, ["Nasc 15/03/1990", "Nasc 15/03/1996"]).adapter;
+    assert.equal((await incerta.verify(ev())).reason, "birth_date_uncertain");
+    assert.equal(
+      (await setup({ requireSelfie: false }).adapter.verify({ selfie: b64("x") })).reason,
+      "evidence_invalid",
+    );
+  });
+
   it("aceita o prefixo data:image/…;base64, do navegador", () => {
     const r = readEvidence(
       { document: `data:image/jpeg;base64,${b64("doc")}`, selfie: b64("self") },

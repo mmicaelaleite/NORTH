@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
+import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
 import { useConversation } from "@/components/north/ConversationContext";
 import { cn } from "@/lib/utils";
@@ -12,6 +14,15 @@ const links = [
 
 export function Nav() {
   const { engaged, account, access, signOut } = useConversation();
+  // Foto e nome para o atalho do perfil (só com a conversa aberta).
+  const [me, setMe] = useState<{ avatar: string | null; name: string | null } | null>(null);
+  useEffect(() => {
+    if (!account) return setMe(null);
+    void fetch("/api/account/profile", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(setMe)
+      .catch(() => setMe(null));
+  }, [account]);
   // "Estado" leva aos atalhos de sentimento, que só existem com a conversa aberta (A1.4).
   const visibleLinks = access === "open" ? links : links.filter((l) => l.href !== "#check-in");
 
@@ -38,10 +49,11 @@ export function Nav() {
         {account ? (
           <div className="flex items-center gap-4">
             <Link
-              to="/boas-vindas"
-              className="font-tech text-xs text-muted-foreground transition-colors hover:text-foreground"
+              to="/perfil"
+              aria-label="Seu perfil"
+              className="rounded-full transition-shadow hover:shadow-[var(--shadow-glow)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary/60"
             >
-              Preferências
+              <Avatar version={me?.avatar ?? null} name={me?.name ?? null} size={34} />
             </Link>
             <button
               type="button"

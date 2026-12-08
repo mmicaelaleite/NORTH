@@ -11,6 +11,10 @@ import { cosine, faceEmbedding, type FaceModels, type RgbImage } from "./face";
  * Resultado: VERIFIED (≥ 18 e rosto confere), NOT_ELIGIBLE (< 18 e rosto confere: o documento é
  * da própria pessoa) ou INCONCLUSIVE (qualquer outra coisa). Sem prova de vida (decisão do humano).
  *
+ * Com `requireSelfie: false` (src/lib/age-policy.ts) basta o passo 1: 18+ lido no documento →
+ * VERIFIED. A selfie não é pedida; se vier mesmo assim, é zerada sem ser lida. Menor de idade sem
+ * rosto conferido fica INCONCLUSIVE (não dá para dizer que o documento é da própria pessoa).
+ *
  * REGRA 8 (exceção da DEC-022): imagens, texto do OCR, data e vetores faciais existem só durante
  * a chamada; os buffers são zerados no fim; nada vai para banco, arquivo, log ou resposta. Só o
  * resultado e um código de motivo saem daqui.
@@ -27,18 +31,24 @@ export type CinFaceDeps = {
   threshold: number;
   /** maior arquivo aceito, em bytes (cada imagem) */
   maxImageBytes: number;
+  /** exige selfie com rosto igual ao do documento (padrão: sim) */
+  requireSelfie?: boolean;
   today?: () => BirthDate;
 };
 
 const DATA_URL = /^data:image\/(?:jpeg|jpg|png|webp);base64,/i;
 
-/** Evidência: { document, selfie } em base64 (com ou sem prefixo data:). Null se inválida. */
+/**
+ * Evidência: { document, selfie } em base64 (com ou sem prefixo data:). Null se inválida.
+ * Com `requireSelfie: false` só o documento é lido; a selfie volta vazia (nunca decodificada).
+ */
 export function readEvidence(
   evidence: unknown,
   maxBytes: number,
+  requireSelfie = true,
 ): { document: Buffer; selfie: Buffer } | null {
   const e = evidence as { document?: unknown; selfie?: unknown } | null;
-  if (!e || typeof e.document !== "string" || typeof e.selfie !== "string") return null;
+  if (!e || typeof e.document !== "string") return null;
   const decode = (s: string) => {
     const b64 = s.replace(DATA_URL, "");
     if (!/^[A-Za-z0-9+/=\s]+$/.test(b64)) return null;
@@ -46,7 +56,8 @@ export function readEvidence(
     return buf.length > 0 && buf.length <= maxBytes ? buf : null;
   };
   const document = decode(e.document);
-  const selfie = decode(e.selfie);
+  if (!requireSelfie) return document ? { document, selfie: Buffer.alloc(0) } : null;
+  const selfie = typeof e.selfie === "string" ? decode(e.selfie) : null;
   if (!document || !selfie) {
     document?.fill(0);
     selfie?.fill(0);
@@ -85,7 +96,8 @@ export function createCinFaceAdapter(deps: CinFaceDeps): AgeAdapter {
     method: CIN_FACE_METHOD,
     available: deps.available,
     async verify(evidence): Promise<AdapterResult> {
-      const input = readEvidence(evidence, deps.maxImageBytes);
+      const requireSelfie = deps.requireSelfie ?? true;
+      const input = readEvidence(evidence, deps.maxImageBytes, requireSelfie);
       if (!input) return { outcome: "INCONCLUSIVE", reason: "evidence_invalid" };
       let texts: string[] = [];
       const images: RgbImage[] = [];
@@ -109,6 +121,11 @@ export function createCinFaceAdapter(deps: CinFaceDeps): AgeAdapter {
         );
         if (!birth || !agree) return { outcome: "INCONCLUSIVE", reason: "birth_date_uncertain" };
         const adult = ageOn(birth, today) >= 18;
+        if (!requireSelfie) {
+          return adult
+            ? { outcome: "VERIFIED", reason: "cin_document_adult" }
+            : { outcome: "INCONCLUSIVE", reason: "document_under_18" };
+        }
 
         let doc: RgbImage;
         let self: RgbImage;

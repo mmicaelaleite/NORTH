@@ -53,6 +53,12 @@ export function feedbackFromError(error: unknown): Feedback {
     return err("Esse e-mail já tem conta. É só entrar — ou recuperar a senha, se precisar.");
   if (text.includes("invalid_name") || text.includes("nome inválido"))
     return err(`Me conta como você quer que eu te chame (até ${DISPLAY_NAME_MAX} caracteres).`);
+  // Perfil: troca de e-mail ou senha conferida pela senha atual.
+  if (text.includes("invalid_password") || text.includes("senha incorreta"))
+    return err("A senha atual não confere. Confere e tenta de novo?");
+  if (text.includes("email is the same")) return err("Esse já é o seu e-mail.");
+  if (text.includes("password_too_long") || text.includes("too long"))
+    return err("Essa senha ficou longa demais. Tenta uma um pouco menor?");
   if (text.includes("password_too_short") || text.includes("too short"))
     return err(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
   if (text.includes("invalid_token") || text.includes("invalid token"))

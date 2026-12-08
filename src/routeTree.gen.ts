@@ -13,13 +13,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BoasVindasRouteImport } from './routes/boas-vindas'
 import { Route as CriarContaRouteImport } from './routes/criar-conta'
+import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiAuthOptionsRouteImport } from './routes/api/auth-options'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiVoiceConfigRouteImport } from './routes/api/voice-config'
+import { Route as ApiAccountAvatarRouteImport } from './routes/api/account/avatar'
 import { Route as ApiAccountMeRouteImport } from './routes/api/account/me'
 import { Route as ApiAccountPreferencesRouteImport } from './routes/api/account/preferences'
+import { Route as ApiAccountProfileRouteImport } from './routes/api/account/profile'
 import { Route as ApiAdminStatusRouteImport } from './routes/api/admin/status'
 import { Route as ApiAgeVerificationChallengeRouteImport } from './routes/api/age-verification/challenge'
 import { Route as ApiAgeVerificationCompleteRouteImport } from './routes/api/age-verification/complete'
@@ -47,6 +50,11 @@ const CriarContaRoute = CriarContaRouteImport.update({
   path: '/criar-conta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PerfilRoute = PerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -72,6 +80,11 @@ const ApiVoiceConfigRoute = ApiVoiceConfigRouteImport.update({
   path: '/api/voice-config',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAccountAvatarRoute = ApiAccountAvatarRouteImport.update({
+  id: '/api/account/avatar',
+  path: '/api/account/avatar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAccountMeRoute = ApiAccountMeRouteImport.update({
   id: '/api/account/me',
   path: '/api/account/me',
@@ -80,6 +93,11 @@ const ApiAccountMeRoute = ApiAccountMeRouteImport.update({
 const ApiAccountPreferencesRoute = ApiAccountPreferencesRouteImport.update({
   id: '/api/account/preferences',
   path: '/api/account/preferences',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAccountProfileRoute = ApiAccountProfileRouteImport.update({
+  id: '/api/account/profile',
+  path: '/api/account/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminStatusRoute = ApiAdminStatusRouteImport.update({
@@ -122,13 +140,16 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/boas-vindas': typeof BoasVindasRoute
   '/criar-conta': typeof CriarContaRoute
+  '/perfil': typeof PerfilRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/auth-options': typeof ApiAuthOptionsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/voice-config': typeof ApiVoiceConfigRoute
+  '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/account/me': typeof ApiAccountMeRoute
   '/api/account/preferences': typeof ApiAccountPreferencesRoute
+  '/api/account/profile': typeof ApiAccountProfileRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
   '/api/age-verification/challenge': typeof ApiAgeVerificationChallengeRoute
   '/api/age-verification/complete': typeof ApiAgeVerificationCompleteRoute
@@ -141,13 +162,16 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/boas-vindas': typeof BoasVindasRoute
   '/criar-conta': typeof CriarContaRoute
+  '/perfil': typeof PerfilRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/auth-options': typeof ApiAuthOptionsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/voice-config': typeof ApiVoiceConfigRoute
+  '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/account/me': typeof ApiAccountMeRoute
   '/api/account/preferences': typeof ApiAccountPreferencesRoute
+  '/api/account/profile': typeof ApiAccountProfileRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
   '/api/age-verification/challenge': typeof ApiAgeVerificationChallengeRoute
   '/api/age-verification/complete': typeof ApiAgeVerificationCompleteRoute
@@ -161,13 +185,16 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/boas-vindas': typeof BoasVindasRoute
   '/criar-conta': typeof CriarContaRoute
+  '/perfil': typeof PerfilRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/auth-options': typeof ApiAuthOptionsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/history': typeof ApiHistoryRoute
   '/api/voice-config': typeof ApiVoiceConfigRoute
+  '/api/account/avatar': typeof ApiAccountAvatarRoute
   '/api/account/me': typeof ApiAccountMeRoute
   '/api/account/preferences': typeof ApiAccountPreferencesRoute
+  '/api/account/profile': typeof ApiAccountProfileRoute
   '/api/admin/status': typeof ApiAdminStatusRoute
   '/api/age-verification/challenge': typeof ApiAgeVerificationChallengeRoute
   '/api/age-verification/complete': typeof ApiAgeVerificationCompleteRoute
@@ -182,13 +209,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/boas-vindas'
     | '/criar-conta'
+    | '/perfil'
     | '/sitemap.xml'
     | '/api/auth-options'
     | '/api/chat'
     | '/api/history'
     | '/api/voice-config'
+    | '/api/account/avatar'
     | '/api/account/me'
     | '/api/account/preferences'
+    | '/api/account/profile'
     | '/api/admin/status'
     | '/api/age-verification/challenge'
     | '/api/age-verification/complete'
@@ -201,13 +231,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/boas-vindas'
     | '/criar-conta'
+    | '/perfil'
     | '/sitemap.xml'
     | '/api/auth-options'
     | '/api/chat'
     | '/api/history'
     | '/api/voice-config'
+    | '/api/account/avatar'
     | '/api/account/me'
     | '/api/account/preferences'
+    | '/api/account/profile'
     | '/api/admin/status'
     | '/api/age-verification/challenge'
     | '/api/age-verification/complete'
@@ -220,13 +253,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/boas-vindas'
     | '/criar-conta'
+    | '/perfil'
     | '/sitemap.xml'
     | '/api/auth-options'
     | '/api/chat'
     | '/api/history'
     | '/api/voice-config'
+    | '/api/account/avatar'
     | '/api/account/me'
     | '/api/account/preferences'
+    | '/api/account/profile'
     | '/api/admin/status'
     | '/api/age-verification/challenge'
     | '/api/age-verification/complete'
@@ -240,13 +276,16 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BoasVindasRoute: typeof BoasVindasRoute
   CriarContaRoute: typeof CriarContaRoute
+  PerfilRoute: typeof PerfilRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAuthOptionsRoute: typeof ApiAuthOptionsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiVoiceConfigRoute: typeof ApiVoiceConfigRoute
+  ApiAccountAvatarRoute: typeof ApiAccountAvatarRoute
   ApiAccountMeRoute: typeof ApiAccountMeRoute
   ApiAccountPreferencesRoute: typeof ApiAccountPreferencesRoute
+  ApiAccountProfileRoute: typeof ApiAccountProfileRoute
   ApiAdminStatusRoute: typeof ApiAdminStatusRoute
   ApiAgeVerificationChallengeRoute: typeof ApiAgeVerificationChallengeRoute
   ApiAgeVerificationCompleteRoute: typeof ApiAgeVerificationCompleteRoute
@@ -285,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CriarContaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/perfil': {
+      id: '/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -320,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVoiceConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/account/avatar': {
+      id: '/api/account/avatar'
+      path: '/api/account/avatar'
+      fullPath: '/api/account/avatar'
+      preLoaderRoute: typeof ApiAccountAvatarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/account/me': {
       id: '/api/account/me'
       path: '/api/account/me'
@@ -332,6 +385,13 @@ declare module '@tanstack/react-router' {
       path: '/api/account/preferences'
       fullPath: '/api/account/preferences'
       preLoaderRoute: typeof ApiAccountPreferencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/account/profile': {
+      id: '/api/account/profile'
+      path: '/api/account/profile'
+      fullPath: '/api/account/profile'
+      preLoaderRoute: typeof ApiAccountProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/status': {
@@ -384,13 +444,16 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BoasVindasRoute: BoasVindasRoute,
   CriarContaRoute: CriarContaRoute,
+  PerfilRoute: PerfilRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAuthOptionsRoute: ApiAuthOptionsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiVoiceConfigRoute: ApiVoiceConfigRoute,
+  ApiAccountAvatarRoute: ApiAccountAvatarRoute,
   ApiAccountMeRoute: ApiAccountMeRoute,
   ApiAccountPreferencesRoute: ApiAccountPreferencesRoute,
+  ApiAccountProfileRoute: ApiAccountProfileRoute,
   ApiAdminStatusRoute: ApiAdminStatusRoute,
   ApiAgeVerificationChallengeRoute: ApiAgeVerificationChallengeRoute,
   ApiAgeVerificationCompleteRoute: ApiAgeVerificationCompleteRoute,
