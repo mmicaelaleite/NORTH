@@ -2,6 +2,7 @@
 // Uso: E2E_APP_URL=http://host.docker.internal:8080 E2E_DB_HOST=host.docker.internal \
 //        node --test tests/acesso/idade.test.mjs
 // Cada teste usa um IP próprio (x-forwarded-for) para não somar no limite de tentativas dos outros.
+import { fileURLToPath } from "node:url";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -218,9 +219,9 @@ test("A3.8 revisão recusada para quem já foi aprovado", async () => {
 
 // A3.6 — método da DEC-022 pelo endpoint, com CIN SINTÉTICA (espécime oficial + rosto público do
 // LFW; scripts/age/gerar-cin-sintetica.py). Só roda se os dados de teste existirem nesta máquina.
-test("A3.6 cin_ocr_face: própria pessoa adulta → VERIFIED com ticket; impostor → INCONCLUSIVE; nada da evidência volta", async (t) => {
+test("A3.6 cin_ocr_face: própria pessoa adulta → VERIFIED com ticket; impostor segue a regra da selfie; nada da evidência volta", async (t) => {
   const { existsSync, readFileSync } = await import("node:fs");
-  const root = new URL("../../", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("../../", import.meta.url)).replaceAll("\\", "/");
   const dir = `${root}data/datasets/cin-sintetico`;
   if (!existsSync(`${dir}/manifesto.json`))
     return t.skip("sem CINs sintéticas (rode scripts/age/gerar-cin-sintetica.py)");
@@ -245,7 +246,14 @@ test("A3.6 cin_ocr_face: própria pessoa adulta → VERIFIED com ticket; imposto
   assert.equal(own.body.status, "VERIFIED");
   assert.match(own.setCookie, /north_age_ticket=/);
   assert.deepEqual(Object.keys(own.body).sort(), ["status", "ticketIssued"]);
+  // Impostor = documento verdadeiro + rosto de outra pessoa. O resultado segue a regra vigente
+  // (src/lib/age-policy.ts): com a selfie exigida, os rostos não conferem → INCONCLUSIVE; sem ela
+  // (decisão do humano em 07/12/2026), a selfie é ignorada e só o documento conta → VERIFIED.
+  const selfieRequired = /AGE_SELFIE_REQUIRED\s*=\s*true/.test(
+    readFileSync(`${root}src/lib/age-policy.ts`, "utf8"),
+  );
   const imp = await run(it.impostor);
-  assert.equal(imp.body.status, "INCONCLUSIVE");
-  assert.equal(imp.setCookie.includes("north_age_ticket="), false);
+  assert.equal(imp.body.status, selfieRequired ? "INCONCLUSIVE" : "VERIFIED");
+  assert.equal(imp.setCookie.includes("north_age_ticket="), !selfieRequired);
+  assert.deepEqual(Object.keys(imp.body).sort(), ["status", "ticketIssued"]);
 });

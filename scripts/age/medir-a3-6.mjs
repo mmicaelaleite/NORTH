@@ -10,6 +10,7 @@
 //
 // Imprime SÓ números agregados (nenhum nome, data ou vetor). Imagens decodificadas pelo ffmpeg via
 // pipe (tests/helpers/ffmpeg-decode.mjs); nada é gravado.
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { decodeWithFfmpeg } from "../../tests/helpers/ffmpeg-decode.mjs";
@@ -18,7 +19,7 @@ import { birthDateFromText } from "../../src/server/age-cin/birth-date.ts";
 import { createCinFaceAdapter } from "../../src/server/age-cin/adapter.ts";
 import { loadFaceModels, ocrPortuguese } from "../../src/server/age-cin/runtime.ts";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const LFW = join(ROOT, "data/datasets/lfw/lfw");
 const SINT = join(ROOT, "data/datasets/cin-sintetico");
 const folds = Number(process.argv[2] ?? 10);

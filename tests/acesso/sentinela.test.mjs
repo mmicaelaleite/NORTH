@@ -4,6 +4,7 @@
 // A saída dos containers só o humano consegue ler (comando em docs/hermes-acesso/PROGRESSO.md, A3.10).
 // Uso: E2E_APP_URL=http://host.docker.internal:8080 E2E_DB_HOST=host.docker.internal \
 //        node --test tests/acesso/sentinela.test.mjs
+import { fileURLToPath } from "node:url";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -12,7 +13,7 @@ import { join } from "node:path";
 import { adminClient } from "../helpers/db.mjs";
 import { APP_URL, authRequest, browser, createTestUsers } from "../helpers/users.mjs";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const S = `NORTHSENTINELA${randomBytes(8).toString("hex").toUpperCase()}`;
 const admin = await adminClient();
 const users = createTestUsers();
