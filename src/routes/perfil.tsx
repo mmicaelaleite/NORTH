@@ -396,11 +396,11 @@ function PerfilPage() {
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs tracking-wide text-muted-foreground">E-mail</dt>
-                <dd className="mt-0.5 break-all text-foreground/90">
-                  {profile.email}{" "}
+                <dd className="mt-0.5 text-foreground/90">
+                  <span className="break-all">{profile.email}</span>{" "}
                   <span
                     className={cn(
-                      "ml-1 text-xs",
+                      "ml-1 whitespace-nowrap text-xs",
                       profile.emailVerified ? "text-primary/80" : "text-[#e8955a]/80",
                     )}
                   >
